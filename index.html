@@ -57,21 +57,46 @@
     <div class="banner-title" id="banner-title">PIPE VALLEY</div>
   </div>
 
-  <!-- Level select -->
+  <!-- Main menu -->
   <div class="overlay-screen" id="menu-screen">
     <div class="modal-card menu-card">
       <div class="game-logo-badge" data-i18n="menuBadge">3D ARCADE</div>
       <h1 class="game-title" data-i18n="menuTitle">FLAPPY PLANE</h1>
-      <p class="game-subtitle" data-i18n="menuSubtitle">Select a level and take off.</p>
+      <p class="game-subtitle" id="menu-subtitle" data-i18n="menuSubtitle">Ready for takeoff?</p>
       <div class="wallet-chip">
         <span class="coin-icon" aria-hidden="true"></span>
         <span id="menu-coins">0</span>
       </div>
-      <div class="menu-tabs">
-        <button type="button" class="menu-tab active" id="tab-stages" data-i18n="tabStages">20 STAGES</button>
-        <button type="button" class="menu-tab" id="tab-hangar" data-i18n="tabHangar">HANGAR</button>
+
+      <!-- Home: add future destinations as more .main-menu-btn entries. -->
+      <nav class="main-menu" id="main-menu" aria-label="Main menu">
+        <button type="button" class="main-menu-btn main-menu-btn-play" data-menu-view="stages">
+          <span class="main-menu-icon" aria-hidden="true">▶</span>
+          <span class="main-menu-copy">
+            <span class="main-menu-label" data-i18n="menuPlay">PLAY</span>
+            <span class="main-menu-description" data-i18n="menuPlayDescription">Choose a stage</span>
+          </span>
+          <span class="main-menu-chevron" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="main-menu-btn main-menu-btn-hangar" data-menu-view="hangar">
+          <span class="main-menu-icon" aria-hidden="true">✈</span>
+          <span class="main-menu-copy">
+            <span class="main-menu-label" data-i18n="menuHangar">HANGAR</span>
+            <span class="main-menu-description" data-i18n="menuHangarDescription">Planes and upgrades</span>
+          </span>
+          <span class="main-menu-chevron" aria-hidden="true">›</span>
+        </button>
+      </nav>
+
+      <div class="menu-subheader hidden-panel" id="menu-subheader">
+        <button type="button" class="menu-back-btn" id="btn-menu-back" data-i18n-title="menuBack" title="Back" aria-label="Back">‹</button>
+        <div class="menu-subheader-copy">
+          <h2 class="menu-view-title" id="menu-view-title">SELECT STAGE</h2>
+          <p class="menu-view-subtitle" id="menu-view-subtitle">20 stages around the globe</p>
+        </div>
       </div>
-      <div class="level-list" id="level-list"></div>
+
+      <div class="level-list hidden-panel" id="level-list"></div>
       <div class="hangar-panel hidden-panel" id="hangar-panel"></div>
     </div>
   </div>

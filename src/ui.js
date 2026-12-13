@@ -29,10 +29,13 @@ export class UI {
 
     this.menuScreen = document.getElementById('menu-screen');
     this.menuCard = this.menuScreen?.querySelector('.menu-card');
+    this.mainMenu = document.getElementById('main-menu');
+    this.menuSubheader = document.getElementById('menu-subheader');
+    this.menuViewTitle = document.getElementById('menu-view-title');
+    this.menuViewSubtitle = document.getElementById('menu-view-subtitle');
+    this.btnMenuBack = document.getElementById('btn-menu-back');
     this.levelList = document.getElementById('level-list');
     this.hangarPanel = document.getElementById('hangar-panel');
-    this.tabStages = document.getElementById('tab-stages');
-    this.tabHangar = document.getElementById('tab-hangar');
 
     this.pauseScreen = document.getElementById('pause-screen');
     this.gameoverScreen = document.getElementById('gameover-screen');
@@ -72,7 +75,7 @@ export class UI {
     this.completeMedalIconEl = document.getElementById('complete-medal-icon');
     this.completeMedalTextEl = document.getElementById('complete-medal-text');
 
-    this.activeTab = 'stages';
+    this.activeView = 'home';
     this.previewPlaneId = PLANES[0].id;
     this.lastMenuData = null;
     this.handlers = null;
@@ -100,14 +103,26 @@ export class UI {
     this.btnPause.addEventListener('click', wrap(handlers.onPauseToggle));
     this.btnSound.addEventListener('click', wrap(handlers.onSoundToggle));
 
-    this.tabStages?.addEventListener('click', (event) => {
+    this.mainMenu?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-menu-view]');
+      if (!button) return;
       event.stopPropagation();
-      this.setTab('stages');
+      this.setView(button.dataset.menuView);
     });
 
-    this.tabHangar?.addEventListener('click', (event) => {
+    this.btnMenuBack?.addEventListener('click', (event) => {
       event.stopPropagation();
-      this.setTab('hangar');
+      this.setView('home');
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (
+        event.key === 'Escape' &&
+        !this.menuScreen?.classList.contains('hidden') &&
+        this.activeView !== 'home'
+      ) {
+        this.setView('home');
+      }
     });
 
     this.levelList.addEventListener('click', (event) => {
@@ -149,15 +164,29 @@ export class UI {
     }
   }
 
-  setTab(tab) {
-    this.activeTab = tab === 'hangar' ? 'hangar' : 'stages';
-    const isHangar = this.activeTab === 'hangar';
-    this.tabStages?.classList.toggle('active', !isHangar);
-    this.tabHangar?.classList.toggle('active', isHangar);
-    this.levelList?.classList.toggle('hidden-panel', isHangar);
+  setView(view, { notify = true } = {}) {
+    const previousView = this.activeView;
+    this.activeView = ['stages', 'hangar'].includes(view) ? view : 'home';
+    const isHome = this.activeView === 'home';
+    const isStages = this.activeView === 'stages';
+    const isHangar = this.activeView === 'hangar';
+
+    this.mainMenu?.classList.toggle('hidden-panel', !isHome);
+    this.menuSubheader?.classList.toggle('hidden-panel', isHome);
+    this.levelList?.classList.toggle('hidden-panel', !isStages);
     this.hangarPanel?.classList.toggle('hidden-panel', !isHangar);
     this.menuScreen?.classList.toggle('hangar-mode', isHangar);
     this.menuCard?.classList.toggle('hangar-active', isHangar);
+    this.menuCard?.classList.toggle('menu-home-active', isHome);
+
+    if (this.menuViewTitle) {
+      this.menuViewTitle.textContent = t(isHangar ? 'hangarTitle' : 'stagesTitle');
+    }
+    if (this.menuViewSubtitle) {
+      this.menuViewSubtitle.textContent = t(
+        isHangar ? 'hangarSubtitle' : 'stagesSubtitle'
+      );
+    }
 
     if (!isHangar && this.lastMenuData?.hangar) {
       this.previewPlaneId = this.lastMenuData.hangar.selectedPlane;
@@ -165,7 +194,13 @@ export class UI {
     if (isHangar && this.lastMenuData) {
       this.renderHangar(this.lastMenuData);
     }
-    this.handlers?.onHangarViewChange?.(isHangar, this.previewPlaneId);
+
+    if (notify && previousView !== this.activeView) {
+      this.handlers?.onMenuNavigate?.(this.activeView);
+      if ((previousView === 'hangar') !== isHangar) {
+        this.handlers?.onHangarViewChange?.(isHangar, this.previewPlaneId);
+      }
+    }
   }
 
   setBest(km) {
@@ -319,7 +354,7 @@ export class UI {
     return (rect.top + rect.height * 0.5) / Math.max(1, window.innerHeight);
   }
 
-  showMenu({ levels, progress, bests, coins, hangar }) {
+  showMenu({ levels, progress, bests, coins, hangar }, view = this.activeView) {
     this.lastMenuData = { levels, progress, bests, coins, hangar };
     this.levelList.innerHTML = '';
     this.menuCoins.textContent = coins;
@@ -365,6 +400,7 @@ export class UI {
     }
 
     this.menuScreen.classList.remove('hidden');
+    this.setView(view, { notify: false });
     this.hideHud();
   }
 

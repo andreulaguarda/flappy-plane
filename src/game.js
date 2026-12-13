@@ -119,8 +119,10 @@ export class Game {
         this.sound.playClick();
         this.applyPlaneVisuals(planeId);
       },
-      onHangarViewChange: (isHangar, previewPlaneId) => {
+      onMenuNavigate: () => {
         this.sound.playClick();
+      },
+      onHangarViewChange: (isHangar, previewPlaneId) => {
         this.setHangarViewMode(isHangar, previewPlaneId);
       },
       onEquipOrBuyPlane: (planeId) => {
@@ -194,7 +196,7 @@ export class Game {
       bests: this.bests,
       coins: this.wallet,
       hangar: this.hangar
-    });
+    }, 'hangar');
   }
 
   start() {
@@ -272,11 +274,7 @@ export class Game {
       bests: this.bests,
       coins: this.wallet,
       hangar: this.hangar
-    });
-
-    if (this.ui.activeTab === 'hangar') {
-      this.setHangarViewMode(true, this.ui.previewPlaneId || this.hangar.selectedPlane);
-    }
+    }, 'home');
   }
 
   startLevel(id) {
