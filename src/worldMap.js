@@ -23,8 +23,8 @@ export const STAGE_MAP_START = { city: 'London', x: 499.6, y: 175.5 };
 // One marker per stage, placed at that stage's destination city.
 // offsetX/offsetY nudge the pin in screen pixels where cities are close.
 export const STAGE_MAP_POINTS = [
-  { levelId: 1, city: 'Paris', x: 506.5, y: 187, offsetX: 16, offsetY: 14 },
-  { levelId: 2, city: 'Rome', x: 534.5, y: 214.3, offsetX: 10, offsetY: 12 },
+  { levelId: 1, city: 'Paris', x: 506.5, y: 187, offsetX: 24, offsetY: 20 },
+  { levelId: 2, city: 'Rome', x: 534.5, y: 214.3, offsetX: 18, offsetY: 18 },
   { levelId: 3, city: 'Athens', x: 565.4, y: 228.4 },
   { levelId: 4, city: 'Cairo', x: 586.1, y: 254.9 },
   { levelId: 5, city: 'Baghdad', x: 622.3, y: 244.3 },
@@ -41,8 +41,8 @@ export const STAGE_MAP_POINTS = [
   { levelId: 16, city: 'Newfoundland', x: 354.6, y: 192.3 },
   { levelId: 17, city: 'Greenland', x: 357.4, y: 109 },
   { levelId: 18, city: 'Reykjavik', x: 439.5, y: 109.3 },
-  { levelId: 19, city: 'Dublin', x: 482.7, y: 167.2, offsetX: -16, offsetY: -8 },
-  { levelId: 20, city: 'London', x: 499.6, y: 175.5, offsetX: -6, offsetY: -20 }
+  { levelId: 19, city: 'Dublin', x: 482.7, y: 167.2, offsetX: -26, offsetY: -16 },
+  { levelId: 20, city: 'London', x: 499.6, y: 175.5, offsetX: 0, offsetY: -34 }
 ];
 
 // Graticule lines every 20°, in viewBox coordinates.

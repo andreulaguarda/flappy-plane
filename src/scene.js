@@ -203,7 +203,7 @@ export function createWorld(canvas) {
     if (hangarView) {
       const hangarCamX = planeAnchorX;
       const hangarCamY = planeY + 0.55;
-      const hangarCamZ = 17.5;
+      const hangarCamZ = 16;
       const halfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
       const ndcY = 1 - 2 * hangarFocusY;
       const k = ndcY * Math.tan(halfFov);

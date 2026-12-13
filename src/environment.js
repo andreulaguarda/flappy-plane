@@ -501,26 +501,26 @@ export function createEnvironment(scene) {
   hangarStageGroup.visible = false;
 
   const hangarFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(11.5, 0.16, 7.2),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78, flatShading: true })
+    new THREE.BoxGeometry(34, 0.16, 36),
+    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78, flatShading: true })
   );
-  hangarFloor.position.set(0, 0.08, -0.6);
+  hangarFloor.position.set(0, 0.08, 9);
   hangarFloor.receiveShadow = true;
   hangarStageGroup.add(hangarFloor);
 
   // Pared trasera y cerchas metálicas del hangar
   const backWall = new THREE.Mesh(
-    new THREE.BoxGeometry(11.2, 6.2, 0.4),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8, flatShading: true })
+    new THREE.BoxGeometry(34, 19, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0x3b4a63, roughness: 0.8, flatShading: true })
   );
-  backWall.position.set(0, 3.1, -3.2);
+  backWall.position.set(0, 7.2, -4.4);
   hangarStageGroup.add(backWall);
 
   const brickWainscot = new THREE.Mesh(
-    new THREE.BoxGeometry(11.0, 1.8, 0.46),
-    new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.82, flatShading: true })
+    new THREE.BoxGeometry(34, 2.5, 0.46),
+    new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.82, flatShading: true })
   );
-  brickWainscot.position.set(0, 0.9, -3.18);
+  brickWainscot.position.set(0, 1.25, -4.15);
   hangarStageGroup.add(brickWainscot);
 
   const trussMat = new THREE.MeshStandardMaterial({
@@ -534,21 +534,35 @@ export function createEnvironment(scene) {
   const goldPropMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4, flatShading: true });
   const crateMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78, flatShading: true });
 
-  [-4.4, -2.2, 0, 2.2, 4.4].forEach((px) => {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 5.8, 0.55), trussMat);
-    pillar.position.set(px, 2.9, -3.0);
+  [-13, -9.5, -6, -2.5, 2.5, 6, 9.5, 13].forEach((px) => {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 16, 0.6), trussMat);
+    pillar.position.set(px, 7.4, -4.0);
     hangarStageGroup.add(pillar);
   });
 
-  [-2.8, 0, 2.8].forEach((wx) => {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.15, 0.1), hangarGlowMat);
-    win.position.set(wx, 3.2, -2.96);
+  [-10.5, -6.5, -2.2, 2.2, 6.5, 10.5].forEach((wx) => {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.9, 0.1), hangarGlowMat);
+    win.position.set(wx, 5.9, -4.12);
     hangarStageGroup.add(win);
   });
 
-  const roofBeam = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.42, 0.8), trussMat);
-  roofBeam.position.set(0, 5.2, -2.8);
+  const roofBeam = new THREE.Mesh(new THREE.BoxGeometry(34, 0.5, 0.8), trussMat);
+  roofBeam.position.set(0, 9.6, -3.9);
   hangarStageGroup.add(roofBeam);
+  const lowerBeam = new THREE.Mesh(new THREE.BoxGeometry(34, 0.34, 0.65), trussMat);
+  lowerBeam.position.set(0, 8.45, -3.9);
+  hangarStageGroup.add(lowerBeam);
+
+  // Lámparas colgantes cálidas del interior
+  [-8, 0, 8].forEach((lx) => {
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 6), trussMat);
+    cord.position.set(lx, 7.9, -2.4);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.55, 10), redPropMat);
+    shade.position.set(lx, 6.85, -2.4);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), hangarGlowMat);
+    bulb.position.set(lx, 6.62, -2.4);
+    hangarStageGroup.add(cord, shade, bulb);
+  });
 
   // Utilería low-poly del hangar (cajas, bidones de combustible y carro de herramientas)
   const toolCabinet = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.75), redPropMat);
@@ -592,6 +606,19 @@ export function createEnvironment(scene) {
     hangarStageGroup.visible = isHangar;
     hangarStageGroup.position.x = anchorX;
     landmarkSlot.visible = !isHangar;
+
+    // Dentro del hangar no debe verse el exterior: ni cielo, ni montañas,
+    // ni suelo verde, ni la pista de despegue.
+    for (const chunk of groundChunks) chunk.visible = !isHangar;
+    runwayGroup.visible = !isHangar;
+    sunMesh.visible = !isHangar;
+    starsGroup.visible = !isHangar && starMat.opacity > 0.02;
+    fujiGroup.visible = !isHangar && Boolean(currentStage?.fuji);
+    auroraGroup.visible = !isHangar && Boolean(currentStage?.aurora);
+    for (const layer of mountainLayers) {
+      for (const mountain of layer.mountains) mountain.visible = !isHangar;
+    }
+    for (const cloud of clouds) cloud.visible = !isHangar;
   }
 
   function setRunwayLandmark(landmarkId) {
@@ -885,7 +912,7 @@ export function createEnvironment(scene) {
     }
 
     if (hangarStageGroup.visible) {
-      turntableGroup.rotation.y += dt * 0.65;
+      turntableGroup.rotation.y = Math.sin(waveTime * 0.65) * 0.38;
     }
 
     // Animación de olas, barcos y peces submarinos en los bloques de mar

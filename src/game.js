@@ -149,7 +149,9 @@ export class Game {
   applyPlaneVisuals(planeId = this.hangar.selectedPlane) {
     const stats = this.computeActivePlaneStats(planeId);
     this.plane.userData.setModel?.(planeId);
-    this.plane.scale.setScalar(stats.sizeMultiplier);
+    this.plane.scale.setScalar(
+      this.hangarViewActive ? stats.displayScale : stats.sizeMultiplier
+    );
     this.plane.userData.setShieldActive?.(false, this.elapsedTime);
     return stats;
   }
@@ -445,7 +447,7 @@ export class Game {
     } else if (this.state === STATE.MENU) {
       this.propeller.rotation.x += 9 * dt;
       if (this.hangarViewActive) {
-        this.plane.rotation.y += dt * 0.65;
+        this.plane.rotation.y = -0.45 + Math.sin(this.elapsedTime * 0.65) * 0.38;
         this.plane.position.y =
           this.runwayPlaneY + 0.34 + Math.sin(this.elapsedTime * 2.2) * 0.04;
       }

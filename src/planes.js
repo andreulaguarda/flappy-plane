@@ -3,6 +3,7 @@ import { CONFIG } from './config.js';
 export const PLANES = [
   {
     id: 'aero_classic',
+    displayScale: 1,
     nameKey: 'plane1Name',
     descKey: 'plane1Desc',
     unlockCost: 0,
@@ -14,6 +15,7 @@ export const PLANES = [
   },
   {
     id: 'sky_cub',
+    displayScale: 1.05,
     nameKey: 'plane2Name',
     descKey: 'plane2Desc',
     unlockCost: 150,
@@ -25,6 +27,7 @@ export const PLANES = [
   },
   {
     id: 'baron_vintage',
+    displayScale: 1.02,
     nameKey: 'plane3Name',
     descKey: 'plane3Desc',
     unlockCost: 350,
@@ -36,6 +39,7 @@ export const PLANES = [
   },
   {
     id: 'bush_scout',
+    displayScale: 1.08,
     nameKey: 'plane4Name',
     descKey: 'plane4Desc',
     unlockCost: 650,
@@ -47,6 +51,7 @@ export const PLANES = [
   },
   {
     id: 'island_hopper',
+    displayScale: 1.04,
     nameKey: 'plane5Name',
     descKey: 'plane5Desc',
     unlockCost: 1100,
@@ -58,6 +63,7 @@ export const PLANES = [
   },
   {
     id: 'apex_racer',
+    displayScale: 1.1,
     nameKey: 'plane6Name',
     descKey: 'plane6Desc',
     unlockCost: 1750,
@@ -84,6 +90,7 @@ export function getPlaneStats(planeId) {
     planeId: plane.id,
     sizeMultiplier,
     hitRadius,
+    displayScale: plane.displayScale || 1,
     magnetRadius: plane.magnetRadius,
     coinMultiplier: plane.coinMultiplier,
     shieldChance: plane.shieldChance

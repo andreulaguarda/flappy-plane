@@ -45,12 +45,14 @@ export class UI {
     this.mainMenu = document.getElementById('main-menu');
     this.menuSubheader = document.getElementById('menu-subheader');
     this.menuViewTitle = document.getElementById('menu-view-title');
-    this.menuViewSubtitle = document.getElementById('menu-view-subtitle');
     this.btnMenuBack = document.getElementById('btn-menu-back');
     this.stagePanel = document.getElementById('stage-panel');
     this.worldMapViewport = document.getElementById('world-map-viewport');
     this.worldMap = document.getElementById('world-map');
     this.stageDetail = document.getElementById('stage-detail');
+    this.stageProgressSummary = document.getElementById('stage-progress-summary');
+    this.stageOffscreenIndicator = document.getElementById('stage-offscreen-indicator');
+    this.stageRoutePlane = document.getElementById('stage-route-plane');
     this.hangarPanel = document.getElementById('hangar-panel');
 
     this.pauseScreen = document.getElementById('pause-screen');
@@ -94,6 +96,10 @@ export class UI {
     this.activeView = 'home';
     this.selectedLevelId = null;
     this.mapZoomIndex = WORLD_MAP_DEFAULT_ZOOM;
+    this.mapZoomWidth = WORLD_MAP_ZOOM_WIDTHS[WORLD_MAP_DEFAULT_ZOOM];
+    this.suppressMapClickUntil = 0;
+    this.programmaticMapScrollUntil = 0;
+    this.lastMarkerTap = { levelId: null, time: 0 };
     this.previewPlaneId = PLANES[0].id;
     this.lastMenuData = null;
     this.handlers = null;
@@ -141,10 +147,15 @@ export class UI {
         this.selectStage((this.selectedLevelId || 1) - 1);
       } else if (this.activeView === 'stages' && event.key === 'ArrowRight') {
         this.selectStage((this.selectedLevelId || 1) + 1);
+      } else if (this.activeView === 'hangar' && event.key === 'ArrowLeft') {
+        this.stepPreviewPlane(-1);
+      } else if (this.activeView === 'hangar' && event.key === 'ArrowRight') {
+        this.stepPreviewPlane(1);
       }
     });
 
     this.stagePanel?.addEventListener('click', (event) => {
+      if (Date.now() < this.suppressMapClickUntil) return;
       const action = event.target.closest('[data-stage-action]');
       if (action) {
         event.stopPropagation();
@@ -162,11 +173,28 @@ export class UI {
       const marker = event.target.closest('[data-level]');
       if (marker) {
         event.stopPropagation();
-        this.selectStage(Number(marker.dataset.level));
+        const levelId = Number(marker.dataset.level);
+        const now = Date.now();
+        const isDoubleTap =
+          this.lastMarkerTap.levelId === levelId && now - this.lastMarkerTap.time < 380;
+        this.lastMarkerTap = { levelId, time: now };
+        this.selectStage(levelId);
+        if (isDoubleTap && this.lastMenuData) {
+          const level = this.lastMenuData.levels.find((item) => item.id === levelId);
+          const state = level
+            ? this.getStageState(level, this.lastMenuData.progress, this.lastMenuData.bests)
+            : null;
+          if (state?.unlocked) handlers.onSelectLevel?.(levelId);
+        }
       }
     });
 
-    this.bindWorldMapDrag();
+    this.bindWorldMapGestures();
+    this.bindStageDetailSwipe();
+    this.stageOffscreenIndicator?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.scrollSelectedStageIntoView(true);
+    });
 
     this.hangarPanel?.addEventListener('click', (event) => {
       const navBtn = event.target.closest('[data-hangar-nav]');
@@ -176,10 +204,38 @@ export class UI {
         return;
       }
 
+      const dotBtn = event.target.closest('[data-hangar-plane]');
+      if (dotBtn) {
+        this.selectPreviewPlane(dotBtn.dataset.hangarPlane);
+        return;
+      }
+
       const actionBtn = event.target.closest('[data-plane-action]');
       if (actionBtn && !actionBtn.disabled) {
         handlers.onEquipOrBuyPlane?.(actionBtn.dataset.planeAction);
       }
+    });
+
+    this.bindHangarSwipe();
+  }
+
+  bindHangarSwipe() {
+    if (!this.hangarPanel) return;
+    let start = null;
+    this.hangarPanel.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('button')) return;
+      start = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    });
+    this.hangarPanel.addEventListener('pointerup', (event) => {
+      if (!start || start.pointerId !== event.pointerId) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      this.stepPreviewPlane(dx < 0 ? 1 : -1);
+    });
+    this.hangarPanel.addEventListener('pointercancel', () => {
+      start = null;
     });
   }
 
@@ -221,11 +277,6 @@ export class UI {
 
     if (this.menuViewTitle) {
       this.menuViewTitle.textContent = t(isHangar ? 'hangarTitle' : 'stagesTitle');
-    }
-    if (this.menuViewSubtitle) {
-      this.menuViewSubtitle.textContent = t(
-        isHangar ? 'hangarSubtitle' : 'stagesSubtitle'
-      );
     }
 
     if (!isHangar && this.lastMenuData?.hangar) {
@@ -300,70 +351,67 @@ export class UI {
     const isEquipped = hangar.selectedPlane === plane.id;
     const stats = getPlaneStats(plane.id);
 
-    let statusClass = '';
-    let statusText = '';
-    if (isEquipped) {
-      statusClass = 'selected';
-      statusText = t('statusSelected');
-    } else if (isUnlocked) {
-      statusClass = '';
-      statusText = t('statusUnlocked');
-    } else {
-      statusClass = 'locked';
-      statusText = t('statusLocked', { cost: plane.unlockCost });
-    }
-
     let actionBtnHtml = '';
+    let priceHtml = '';
     if (isEquipped) {
       actionBtnHtml = `<button type="button" class="plane-action-btn equipped" disabled>${t('selectedPlaneBtn')}</button>`;
     } else if (isUnlocked) {
       actionBtnHtml = `<button type="button" class="plane-action-btn" data-plane-action="${plane.id}">${t('selectPlaneBtn')}</button>`;
+    } else if (coins >= plane.unlockCost) {
+      actionBtnHtml = `<button type="button" class="plane-action-btn" data-plane-action="${plane.id}">${t('buyPlaneBtn', { cost: plane.unlockCost })}</button>`;
     } else {
-      const canAfford = coins >= plane.unlockCost;
-      actionBtnHtml = `<button type="button" class="plane-action-btn" data-plane-action="${plane.id}" ${canAfford ? '' : 'disabled'}>${t('buyPlaneBtn', { cost: plane.unlockCost })}</button>`;
+      priceHtml = `<div class="plane-price">${t('planePrice', { cost: plane.unlockCost })}</div>`;
+      actionBtnHtml = `<button type="button" class="plane-action-btn" disabled>${t('needMoreCoins', { missing: plane.unlockCost - coins })}</button>`;
     }
 
-    // Barras visuales de los 4 atributos fijos del avión
-    const sizeMeters = Math.round(15 * Math.pow(stats.sizeMultiplier, 4));
-    const sizePct = Math.round(((1.05 - stats.sizeMultiplier) / 0.32) * 100);
-    const magnetPct = Math.round((stats.magnetRadius / 6.2) * 100);
-    const multPct = Math.round((stats.coinMultiplier / 4) * 100);
-    const shieldPct = Math.round((stats.shieldChance / 0.5) * 100);
-
+    const sizeLabel = stats.sizeMultiplier >= 0.98
+      ? t('sizeLarge')
+      : stats.sizeMultiplier >= 0.9
+        ? t('sizeMedium')
+        : stats.sizeMultiplier >= 0.82
+          ? t('sizeSmall')
+          : t('sizeTiny');
+    const clampPct = (value) => Math.min(100, Math.max(4, Math.round(value)));
     const attrs = [
       {
+        icon: '🪶',
         label: t('statSize'),
-        value: `${sizeMeters} mt`,
-        pct: Math.min(100, Math.max(15, sizePct))
+        value: sizeLabel,
+        hint: t('agilityHint'),
+        pct: clampPct(((1.02 - stats.sizeMultiplier) / 0.3) * 100)
       },
       {
+        icon: '🧲',
         label: t('statMagnet'),
-        value: `${stats.magnetRadius.toFixed(1)} m`,
-        pct: Math.min(100, Math.max(6, magnetPct))
+        value: stats.magnetRadius > 0 ? `${stats.magnetRadius.toFixed(1)} m` : t('statNone'),
+        pct: clampPct((stats.magnetRadius / 6.2) * 100)
       },
       {
+        icon: '🪙',
         label: t('statMultiplier'),
         value: `${stats.coinMultiplier}x`,
-        pct: Math.min(100, Math.max(20, multPct))
+        pct: clampPct(((stats.coinMultiplier - 1) / 3) * 100)
       },
       {
+        icon: '🛡️',
         label: t('statShield'),
-        value: `${Math.round(stats.shieldChance * 100)}%`,
-        pct: Math.min(100, Math.max(6, shieldPct))
+        value: stats.shieldChance > 0 ? `${Math.round(stats.shieldChance * 100)}%` : t('statNone'),
+        pct: clampPct((stats.shieldChance / 0.5) * 100)
       }
     ];
 
     const attrsHtml = attrs
       .map(
         (a) => `
-        <div class="hangar-attr-card">
+        <div class="hangar-attr-card" ${a.hint ? `title="${a.hint}"` : ''}>
           <div class="hangar-attr-header">
-            <span>${a.label}</span>
+            <span class="hangar-attr-name"><span class="hangar-attr-icon" aria-hidden="true">${a.icon}</span>${a.label}</span>
             <span class="hangar-attr-val">${a.value}</span>
           </div>
-          <div class="hangar-attr-track">
+          <div class="hangar-attr-track" aria-hidden="true">
             <div class="hangar-attr-fill" style="width: ${a.pct}%;"></div>
           </div>
+          ${a.hint ? `<div class="hangar-attr-hint">${a.hint}</div>` : ''}
         </div>
       `
       )
@@ -373,7 +421,6 @@ export class UI {
       <div class="hangar-showcase-stage">
         <div class="hangar-stage-top">
           <span class="hangar-counter-pill">${planeIndex + 1} / ${PLANES.length}</span>
-          <span class="hangar-status-pill ${statusClass}">${statusText}</span>
         </div>
         <button type="button" class="hangar-arrow-btn prev" data-hangar-nav="prev" aria-label="${t('prevPlaneAria')}">◀</button>
         <button type="button" class="hangar-arrow-btn next" data-hangar-nav="next" aria-label="${t('nextPlaneAria')}">▶</button>
@@ -381,10 +428,22 @@ export class UI {
           <div class="plane-detail-title">${t(plane.nameKey)}</div>
         </div>
       </div>
+      <div class="hangar-dots" role="tablist" aria-label="Planes">
+        ${PLANES.map((item, index) => `
+          <button
+            type="button"
+            class="hangar-dot ${item.id === plane.id ? 'active' : ''} ${hangar.unlockedPlanes.includes(item.id) ? '' : 'locked'}"
+            data-hangar-plane="${item.id}"
+            aria-label="${t(item.nameKey)}"
+            aria-selected="${item.id === plane.id}"
+            style="--dot-color:${item.badgeColor}"
+          >${index + 1}</button>`).join('')}
+      </div>
 
       <div class="plane-detail-card">
         <div class="plane-detail-desc">${t(plane.descKey)}</div>
         <div class="hangar-attrs-grid">${attrsHtml}</div>
+        ${priceHtml}
         ${actionBtnHtml}
       </div>
     `;
@@ -397,42 +456,217 @@ export class UI {
     return (rect.top + rect.height * 0.5) / Math.max(1, window.innerHeight);
   }
 
-  bindWorldMapDrag() {
+  bindStageDetailSwipe() {
+    if (!this.stageDetail) return;
+    let start = null;
+    this.stageDetail.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('button')) return;
+      start = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    });
+    this.stageDetail.addEventListener('pointerup', (event) => {
+      if (!start || start.pointerId !== event.pointerId) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      this.selectStage((this.selectedLevelId || 1) + (dx < 0 ? 1 : -1));
+    });
+    this.stageDetail.addEventListener('pointercancel', () => {
+      start = null;
+    });
+  }
+
+  bindWorldMapGestures() {
     const viewport = this.worldMapViewport;
     if (!viewport) return;
 
-    let drag = null;
+    const pointers = new Map();
+    let pan = null;
+    let pinch = null;
+
     viewport.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'touch' || event.target.closest('button')) return;
-      drag = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        scrollLeft: viewport.scrollLeft,
-        scrollTop: viewport.scrollTop
-      };
-      viewport.classList.add('dragging');
-      viewport.setPointerCapture?.(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 1) {
+        pan = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          scrollLeft: viewport.scrollLeft,
+          scrollTop: viewport.scrollTop,
+          moved: false
+        };
+      } else if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = {
+          distance: Math.hypot(a.x - b.x, a.y - b.y),
+          width: this.mapZoomWidth
+        };
+        pan = null;
+        this.suppressMapClickUntil = Date.now() + 350;
+      }
     });
+
     viewport.addEventListener('pointermove', (event) => {
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      viewport.scrollLeft = drag.scrollLeft - (event.clientX - drag.startX);
-      viewport.scrollTop = drag.scrollTop - (event.clientY - drag.startY);
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (pointers.size === 2 && pinch) {
+        const [a, b] = [...pointers.values()];
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch.distance > 0) {
+          this.setMapZoomWidth(
+            pinch.width * (distance / pinch.distance),
+            (a.x + b.x) / 2,
+            (a.y + b.y) / 2
+          );
+        }
+        event.preventDefault();
+        return;
+      }
+
+      if (!pan || pan.pointerId !== event.pointerId) return;
+      const dx = event.clientX - pan.startX;
+      const dy = event.clientY - pan.startY;
+      if (!pan.moved && Math.hypot(dx, dy) > 7) {
+        pan.moved = true;
+        viewport.classList.add('dragging');
+        viewport.setPointerCapture?.(event.pointerId);
+        this.suppressMapClickUntil = Date.now() + 350;
+      }
+      if (pan.moved) {
+        viewport.scrollLeft = pan.scrollLeft - dx;
+        viewport.scrollTop = pan.scrollTop - dy;
+        event.preventDefault();
+      }
     });
-    const endDrag = (event) => {
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      drag = null;
-      viewport.classList.remove('dragging');
+
+    const endPointer = (event) => {
+      pointers.delete(event.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (pan?.pointerId === event.pointerId) {
+        if (pan.moved) this.suppressMapClickUntil = Date.now() + 350;
+        pan = null;
+        viewport.classList.remove('dragging');
+      }
     };
-    viewport.addEventListener('pointerup', endDrag);
-    viewport.addEventListener('pointercancel', endDrag);
+    viewport.addEventListener('pointerup', endPointer);
+    viewport.addEventListener('pointercancel', endPointer);
+
+    viewport.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      const factor = Math.exp(-event.deltaY * 0.0016);
+      this.setMapZoomWidth(this.mapZoomWidth * factor, event.clientX, event.clientY);
+    }, { passive: false });
+
+    viewport.addEventListener('scroll', () => {
+      this.recenterWorldMapIfNeeded();
+      this.updateOffscreenIndicator();
+    }, { passive: true });
+    window.addEventListener('resize', () => this.updateOffscreenIndicator());
+  }
+
+  setMapZoomWidth(width, clientX, clientY) {
+    const viewport = this.worldMapViewport;
+    if (!viewport || !this.worldMap) return;
+    const min = WORLD_MAP_ZOOM_WIDTHS[0];
+    const max = WORLD_MAP_ZOOM_WIDTHS[WORLD_MAP_ZOOM_WIDTHS.length - 1];
+    const nextWidth = Math.min(max, Math.max(min, width));
+    if (Math.abs(nextWidth - this.mapZoomWidth) < 1) return;
+
+    const rect = viewport.getBoundingClientRect();
+    const anchorX = clientX ?? rect.left + rect.width / 2;
+    const anchorY = clientY ?? rect.top + rect.height / 2;
+    const oldTotalWidth = this.mapZoomWidth * 3;
+    const oldHeight = (this.mapZoomWidth * WORLD_MAP_HEIGHT) / WORLD_MAP_WIDTH;
+    const ratioX = (viewport.scrollLeft + anchorX - rect.left) / oldTotalWidth;
+    const ratioY = (viewport.scrollTop + anchorY - rect.top) / oldHeight;
+
+    this.mapZoomWidth = nextWidth;
+    this.applyMapZoom();
+
+    const nextHeight = (nextWidth * WORLD_MAP_HEIGHT) / WORLD_MAP_WIDTH;
+    viewport.scrollLeft = ratioX * nextWidth * 3 - (anchorX - rect.left);
+    viewport.scrollTop = ratioY * nextHeight - (anchorY - rect.top);
+    this.updateOffscreenIndicator();
   }
 
   applyMapZoom() {
     if (!this.worldMap) return;
-    const width = WORLD_MAP_ZOOM_WIDTHS[this.mapZoomIndex];
-    this.worldMap.style.width = `${width}px`;
+    const width = this.mapZoomWidth;
+    this.worldMap.style.width = `${width * 3}px`;
     this.worldMap.style.height = `${Math.round((width * WORLD_MAP_HEIGHT) / WORLD_MAP_WIDTH)}px`;
+  }
+
+  recenterWorldMapIfNeeded() {
+    const viewport = this.worldMapViewport;
+    if (!viewport || Date.now() < this.programmaticMapScrollUntil) return;
+    const copyWidth = this.mapZoomWidth;
+    if (viewport.scrollLeft < copyWidth * 0.3) {
+      viewport.scrollLeft += copyWidth;
+    } else if (viewport.scrollLeft > copyWidth * 1.7) {
+      viewport.scrollLeft -= copyWidth;
+    }
+  }
+
+  updateOffscreenIndicator() {
+    const indicator = this.stageOffscreenIndicator;
+    const viewport = this.worldMapViewport;
+    if (!indicator || !viewport || this.activeView !== 'stages') return;
+    const marker = this.worldMap?.querySelector(
+      `[data-map-copy="1"] [data-level="${this.selectedLevelId || 1}"]`
+    );
+    if (!marker) return;
+
+    const viewRect = viewport.getBoundingClientRect();
+    const markerRect = marker.getBoundingClientRect();
+    const x = markerRect.left + markerRect.width / 2 - viewRect.left;
+    const y = markerRect.top + markerRect.height / 2 - viewRect.top;
+    const detailHeight = this.stageDetail?.offsetHeight || 0;
+    const minY = 92;
+    const maxY = viewRect.height - detailHeight - 34;
+    const offscreen = x < 28 || x > viewRect.width - 28 || y < minY || y > maxY;
+    indicator.classList.toggle('hidden-panel', !offscreen);
+    if (!offscreen) return;
+
+    const clampedX = Math.min(viewRect.width - 34, Math.max(34, x));
+    const clampedY = Math.min(maxY, Math.max(minY, y));
+    const angle = Math.atan2(y - clampedY, x - clampedX);
+    indicator.style.left = `${clampedX}px`;
+    indicator.style.top = `${clampedY}px`;
+    indicator.style.transform = `translate(-50%, -50%) rotate(${angle}rad)`;
+  }
+
+  animateRoutePlane(previousLevelId, nextLevelId) {
+    const plane = this.stageRoutePlane;
+    const panel = this.stagePanel;
+    if (!plane || !panel || !previousLevelId || previousLevelId === nextLevelId) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const previousMarker = this.worldMap?.querySelector(
+      `[data-map-copy="1"] [data-level="${previousLevelId}"]`
+    );
+    if (!previousMarker) return;
+
+    const panelRect = panel.getBoundingClientRect();
+    const fromRect = previousMarker.getBoundingClientRect();
+    const fromX = fromRect.left + fromRect.width / 2 - panelRect.left;
+    const fromY = fromRect.top + fromRect.height / 2 - panelRect.top;
+    const detailHeight = this.stageDetail?.offsetHeight || 0;
+    const toX = panelRect.width / 2;
+    const toY = Math.max(120, (panelRect.height - detailHeight - 28) / 2);
+    if (fromX < -60 || fromX > panelRect.width + 60 || fromY < -60 || fromY > panelRect.height + 60) return;
+
+    plane.getAnimations?.().forEach((animation) => animation.cancel());
+    plane.style.left = `${fromX}px`;
+    plane.style.top = `${fromY}px`;
+    const angle = Math.atan2(toY - fromY, toX - fromX) * (180 / Math.PI) + 45;
+    plane.animate(
+      [
+        { transform: `translate(-50%, -50%) rotate(${angle}deg) scale(0.8)`, opacity: 0 },
+        { transform: `translate(${((toX - fromX) / 2)}px, ${((toY - fromY) / 2) - 42}px) translate(-50%, -50%) rotate(${angle}deg) scale(1.15)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${toX - fromX}px, ${toY - fromY}px) translate(-50%, -50%) rotate(${angle}deg) scale(0.9)`, opacity: 0 }
+      ],
+      { duration: 680, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
   }
 
   getStageState(level, progress, bests) {
@@ -452,10 +686,12 @@ export class UI {
     if (!this.lastMenuData) return;
     const maxLevel = this.lastMenuData.levels.length;
     const nextLevelId = Math.max(1, Math.min(maxLevel, levelId));
+    const previousLevelId = this.selectedLevelId;
     const changed = nextLevelId !== this.selectedLevelId;
     this.selectedLevelId = nextLevelId;
     this.renderStageMap(this.lastMenuData);
     if (scroll) this.scrollSelectedStageIntoView(true);
+    if (changed) this.animateRoutePlane(previousLevelId, nextLevelId);
     if (notify && changed) this.handlers?.onMenuNavigate?.('stages');
   }
 
@@ -465,17 +701,20 @@ export class UI {
     if (!viewport || !point || !this.worldMap) return;
 
     const left =
-      (point.x / WORLD_MAP_WIDTH) * this.worldMap.offsetWidth -
+      this.mapZoomWidth +
+      (point.x / WORLD_MAP_WIDTH) * this.mapZoomWidth -
       viewport.clientWidth / 2;
     const detailHeight = this.stageDetail?.offsetHeight || 0;
     const visibleHeight = Math.max(220, viewport.clientHeight - detailHeight - 28);
     const top =
       (point.y / WORLD_MAP_HEIGHT) * this.worldMap.offsetHeight - visibleHeight / 2;
+    this.programmaticMapScrollUntil = Date.now() + (smooth ? 900 : 80);
     viewport.scrollTo({
       left: Math.max(0, left),
       top: Math.max(0, top),
       behavior: smooth ? 'smooth' : 'auto'
     });
+    window.setTimeout(() => this.updateOffscreenIndicator(), smooth ? 720 : 40);
   }
 
   renderStageMap({ levels, progress, bests }) {
@@ -495,10 +734,6 @@ export class UI {
     const mapLabels = WORLD_MAP_LABELS.map(
       (label) =>
         `<text class="world-map-label ${label.kind}" x="${label.x}" y="${label.y}">${label.text}</text>`
-    ).join('');
-
-    const landmasses = WORLD_MAP_LANDMASSES.map(
-      (land) => `<path class="world-map-land" d="${land.d}" fill="${land.fill}"><title>${land.name}</title></path>`
     ).join('');
 
     let previous = STAGE_MAP_START;
@@ -524,7 +759,7 @@ export class UI {
       return path;
     }).join('');
 
-    const markers = levels.map((level) => {
+    const markersForCopy = (copyIndex) => levels.map((level) => {
       const point = getStageMapPoint(level.id);
       const state = this.getStageState(level, progress, bests);
       const selected = level.id === this.selectedLevelId;
@@ -537,6 +772,7 @@ export class UI {
         current ? 'current' : ''
       ].filter(Boolean).join(' ');
       const symbol = state.completed ? '✓' : state.unlocked ? level.id : '🔒';
+      const medal = state.best > 0 ? getMedalInfo(state.best, state.targetKm) : null;
       return `
         <span class="stage-city-dot" style="left:${(point.x / WORLD_MAP_WIDTH) * 100}%;top:${(point.y / WORLD_MAP_HEIGHT) * 100}%;--marker-offset-x:${point.offsetX || 0}px;--marker-offset-y:${point.offsetY || 0}px"></span>
         <button
@@ -546,25 +782,79 @@ export class UI {
           style="left:${(point.x / WORLD_MAP_WIDTH) * 100}%;top:${(point.y / WORLD_MAP_HEIGHT) * 100}%;--marker-offset-x:${point.offsetX || 0}px;--marker-offset-y:${point.offsetY || 0}px"
           aria-label="${t('levelBadge', { level: level.id, name: t(level.nameKey) })}"
           aria-pressed="${selected}"
+          ${copyIndex === 1 ? '' : 'tabindex="-1" aria-hidden="true"'}
         >
           <span class="stage-marker-number">${symbol}</span>
+          ${medal ? `<span class="stage-marker-medal" aria-hidden="true">${medal.icon}</span>` : ''}
           <span class="stage-marker-label">${point.city}</span>
           ${selected ? '<span class="stage-marker-plane" aria-hidden="true">✈</span>' : ''}
         </button>`;
     }).join('');
 
-    this.worldMap.innerHTML = `
+    const completedCount = levels.filter((level) =>
+      this.getStageState(level, progress, bests).completed
+    ).length;
+    if (this.stageProgressSummary) {
+      this.stageProgressSummary.textContent = t('worldTourProgress', {
+        completed: completedCount,
+        total: levels.length,
+        percent: Math.round((completedCount / levels.length) * 100)
+      });
+    }
+
+    const landPaths = WORLD_MAP_LANDMASSES.map(
+      (land) => `<path d="${land.d}" />`
+    ).join('');
+    const landBaseForCopy = (copyIndex) => WORLD_MAP_LANDMASSES.map(
+      (land) => `<path class="world-map-land" d="${land.d}" fill="${land.name === 'Greenland' ? land.fill : `url(#world-map-terrain-${copyIndex})`}"><title>${land.name}</title></path>`
+    ).join('');
+    const landShadow = WORLD_MAP_LANDMASSES.map(
+      (land) => `<path class="world-map-land-shadow" d="${land.d}" />`
+    ).join('');
+
+    const copyHtml = (copyIndex) => `
+      <div class="world-map-copy" data-map-copy="${copyIndex}" style="left:${copyIndex * (100 / 3)}%">
       <svg class="world-map-svg" viewBox="0 0 ${WORLD_MAP_WIDTH} ${WORLD_MAP_HEIGHT}" role="img" aria-label="World route map">
         <defs>
-          <linearGradient id="world-map-ocean" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#38bdf8" />
-            <stop offset="55%" stop-color="#0284c7" />
+          <linearGradient id="world-map-ocean-${copyIndex}" x1="0" y1="0" x2="0.35" y2="1">
+            <stop offset="0%" stop-color="#7dd3fc" />
+            <stop offset="42%" stop-color="#0ea5e9" />
+            <stop offset="78%" stop-color="#0369a1" />
             <stop offset="100%" stop-color="#075985" />
           </linearGradient>
+          <linearGradient id="world-map-terrain-${copyIndex}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d9e7a3" />
+            <stop offset="24%" stop-color="#8fce62" />
+            <stop offset="48%" stop-color="#58b368" />
+            <stop offset="68%" stop-color="#79b657" />
+            <stop offset="100%" stop-color="#a8c686" />
+          </linearGradient>
+          <radialGradient id="world-map-ocean-glow-${copyIndex}" cx="0.5" cy="0.42" r="0.75">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.2" />
+            <stop offset="58%" stop-color="#ffffff" stop-opacity="0.04" />
+            <stop offset="100%" stop-color="#082f49" stop-opacity="0.24" />
+          </radialGradient>
+          <pattern id="world-map-waves-${copyIndex}" width="34" height="18" patternUnits="userSpaceOnUse">
+            <path d="M2 9 Q9 4 16 9 T30 9" fill="none" stroke="#e0f2fe" stroke-opacity="0.16" stroke-width="1.4" stroke-linecap="round" />
+          </pattern>
+          <clipPath id="world-map-land-clip-${copyIndex}">${landPaths}</clipPath>
         </defs>
-        <rect width="${WORLD_MAP_WIDTH}" height="${WORLD_MAP_HEIGHT}" fill="url(#world-map-ocean)" />
+        <rect width="${WORLD_MAP_WIDTH}" height="${WORLD_MAP_HEIGHT}" fill="url(#world-map-ocean-${copyIndex})" />
+        <rect width="${WORLD_MAP_WIDTH}" height="${WORLD_MAP_HEIGHT}" fill="url(#world-map-waves-${copyIndex})" />
         <g class="world-map-grid">${gridLines.join('')}</g>
-        <g class="world-map-lands">${landmasses}</g>
+        <g transform="translate(0 2.4)">${landShadow}</g>
+        <g class="world-map-lands">${landBaseForCopy(copyIndex)}</g>
+        <g clip-path="url(#world-map-land-clip-${copyIndex})" class="world-map-terrain-patches" aria-hidden="true">
+          <ellipse cx="548" cy="282" rx="72" ry="34" fill="#e7c46a" opacity="0.72" />
+          <ellipse cx="625" cy="262" rx="48" ry="28" fill="#dfb95f" opacity="0.62" />
+          <ellipse cx="858" cy="425" rx="58" ry="34" fill="#d9a45b" opacity="0.66" />
+          <ellipse cx="305" cy="355" rx="48" ry="42" fill="#2f9e44" opacity="0.5" />
+          <ellipse cx="720" cy="150" rx="150" ry="48" fill="#cfe3a1" opacity="0.42" />
+          <ellipse cx="205" cy="150" rx="105" ry="44" fill="#b7d977" opacity="0.38" />
+          <ellipse cx="745" cy="315" rx="72" ry="42" fill="#2f9e44" opacity="0.34" />
+          <ellipse cx="540" cy="205" rx="58" ry="30" fill="#a3c96b" opacity="0.45" />
+        </g>
+        <rect width="${WORLD_MAP_WIDTH}" height="${WORLD_MAP_HEIGHT}" fill="url(#world-map-ocean-glow-${copyIndex})" pointer-events="none" />
         <g class="world-map-labels">${mapLabels}</g>
         <g class="world-map-route">${routeSegments}</g>
         <g class="world-map-compass" transform="translate(962 516)">
@@ -574,8 +864,10 @@ export class UI {
           <text y="-19">N</text>
         </g>
       </svg>
-      ${markers}
+      ${markersForCopy(copyIndex)}
+      </div>
     `;
+    this.worldMap.innerHTML = [0, 1, 2].map(copyHtml).join('');
 
     this.applyMapZoom();
     this.renderStageDetail({ levels, progress, bests });
@@ -584,17 +876,30 @@ export class UI {
   renderStageDetail({ levels, progress, bests }) {
     const level = levels.find((item) => item.id === this.selectedLevelId) || levels[0];
     const state = this.getStageState(level, progress, bests);
-    const status = state.completed
-      ? t('stageCompleted')
-      : state.unlocked
-        ? t('stageAvailable')
-        : t('stageLocked');
-    const meta = state.unlocked
-      ? t('levelBest', {
-          distance: formatDistance(state.best),
-          total: formatDistance(state.targetKm)
-        })
-      : t('locked', { total: formatDistance(state.targetKm) });
+    const difficultyKey = level.id <= 4
+      ? 'difficultyEasy'
+      : level.id <= 8
+        ? 'difficultyNormal'
+        : level.id <= 12
+          ? 'difficultyHard'
+          : level.id <= 16
+            ? 'difficultyExpert'
+            : 'difficultyMaster';
+    const medal = state.best > 0 ? getMedalInfo(state.best, state.targetKm) : null;
+    const metaParts = [
+      `📏 ${formatDistance(state.targetKm)}`,
+      `⏱️ ${t('stageDuration', { seconds: Math.round(level.durationSec || 0) })}`,
+      `⭐ ${t(difficultyKey)}`
+    ];
+    if (medal) metaParts.push(`${medal.icon} ${Math.round(state.progressRatio * 100)}%`);
+    if (!state.unlocked && level.id > 1) {
+      metaParts.push(t('stageRequirement', { level: level.id - 1 }));
+    }
+    const statusHtml = state.completed
+      ? `<span class="stage-status completed">${t('stageCompleted')}</span>`
+      : !state.unlocked
+        ? `<span class="stage-status locked">${t('stageLocked')}</span>`
+        : '';
 
     this.stageDetail.innerHTML = `
       <div class="stage-detail-main">
@@ -602,13 +907,14 @@ export class UI {
         <div class="stage-detail-copy">
           <div class="stage-detail-kicker">
             <span>${t('levelBadge', { level: level.id, name: '' }).replace(/·\s*$/, '').trim()}</span>
-            <span class="stage-status ${state.completed ? 'completed' : state.unlocked ? 'available' : 'locked'}">${status}</span>
+            ${statusHtml}
           </div>
           <div class="stage-detail-route">${t(level.nameKey)}</div>
-          <div class="stage-detail-meta">${meta}</div>
+          <div class="stage-detail-meta">${metaParts.join(' · ')}</div>
+          ${state.best > 0 ? `
           <div class="stage-progress-track" aria-hidden="true">
             <div class="stage-progress-fill" style="width:${Math.round(state.progressRatio * 100)}%"></div>
-          </div>
+          </div>` : ''}
         </div>
         <button type="button" class="stage-nav-btn" data-stage-action="next" aria-label="${t('nextStage')}" ${level.id >= levels.length ? 'disabled' : ''}>›</button>
       </div>
@@ -617,7 +923,6 @@ export class UI {
       </button>
     `;
   }
-
 
   showMenu({ levels, progress, bests, coins, hangar }, view = this.activeView) {
     this.lastMenuData = { levels, progress, bests, coins, hangar };
