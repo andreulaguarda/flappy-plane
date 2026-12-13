@@ -6,6 +6,14 @@ import {
   getPlaneConfig,
   getPlaneStats
 } from './planes.js';
+import {
+  STAGE_MAP_POINTS,
+  STAGE_MAP_START,
+  WORLD_MAP_HEIGHT,
+  WORLD_MAP_LANDMASSES,
+  WORLD_MAP_WIDTH,
+  getStageMapPoint
+} from './worldMap.js';
 
 export function getMedalInfo(points, total) {
   const ratio = total > 0 ? points / total : 0;
@@ -34,7 +42,10 @@ export class UI {
     this.menuViewTitle = document.getElementById('menu-view-title');
     this.menuViewSubtitle = document.getElementById('menu-view-subtitle');
     this.btnMenuBack = document.getElementById('btn-menu-back');
-    this.levelList = document.getElementById('level-list');
+    this.stagePanel = document.getElementById('stage-panel');
+    this.worldMapViewport = document.getElementById('world-map-viewport');
+    this.worldMap = document.getElementById('world-map');
+    this.stageDetail = document.getElementById('stage-detail');
     this.hangarPanel = document.getElementById('hangar-panel');
 
     this.pauseScreen = document.getElementById('pause-screen');
@@ -76,6 +87,7 @@ export class UI {
     this.completeMedalTextEl = document.getElementById('complete-medal-text');
 
     this.activeView = 'home';
+    this.selectedLevelId = null;
     this.previewPlaneId = PLANES[0].id;
     this.lastMenuData = null;
     this.handlers = null;
@@ -116,20 +128,39 @@ export class UI {
     });
 
     window.addEventListener('keydown', (event) => {
-      if (
-        event.key === 'Escape' &&
-        !this.menuScreen?.classList.contains('hidden') &&
-        this.activeView !== 'home'
-      ) {
+      if (this.menuScreen?.classList.contains('hidden')) return;
+      if (event.key === 'Escape' && this.activeView !== 'home') {
         this.setView('home');
+      } else if (this.activeView === 'stages' && event.key === 'ArrowLeft') {
+        this.selectStage((this.selectedLevelId || 1) - 1);
+      } else if (this.activeView === 'stages' && event.key === 'ArrowRight') {
+        this.selectStage((this.selectedLevelId || 1) + 1);
       }
     });
 
-    this.levelList.addEventListener('click', (event) => {
-      const card = event.target.closest('[data-level]');
-      if (!card || card.disabled) return;
-      handlers.onSelectLevel?.(Number(card.dataset.level));
+    this.stagePanel?.addEventListener('click', (event) => {
+      const action = event.target.closest('[data-stage-action]');
+      if (action) {
+        event.stopPropagation();
+        const selected = this.selectedLevelId || 1;
+        if (action.dataset.stageAction === 'start' && !action.disabled) {
+          handlers.onSelectLevel?.(selected);
+        } else if (action.dataset.stageAction === 'prev') {
+          this.selectStage(selected - 1);
+        } else if (action.dataset.stageAction === 'next') {
+          this.selectStage(selected + 1);
+        }
+        return;
+      }
+
+      const marker = event.target.closest('[data-level]');
+      if (marker) {
+        event.stopPropagation();
+        this.selectStage(Number(marker.dataset.level));
+      }
     });
+
+    this.bindWorldMapDrag();
 
     this.hangarPanel?.addEventListener('click', (event) => {
       const navBtn = event.target.closest('[data-hangar-nav]');
@@ -173,11 +204,12 @@ export class UI {
 
     this.mainMenu?.classList.toggle('hidden-panel', !isHome);
     this.menuSubheader?.classList.toggle('hidden-panel', isHome);
-    this.levelList?.classList.toggle('hidden-panel', !isStages);
+    this.stagePanel?.classList.toggle('hidden-panel', !isStages);
     this.hangarPanel?.classList.toggle('hidden-panel', !isHangar);
     this.menuScreen?.classList.toggle('hangar-mode', isHangar);
     this.menuCard?.classList.toggle('hangar-active', isHangar);
     this.menuCard?.classList.toggle('menu-home-active', isHome);
+    this.menuCard?.classList.toggle('stages-active', isStages);
 
     if (this.menuViewTitle) {
       this.menuViewTitle.textContent = t(isHangar ? 'hangarTitle' : 'stagesTitle');
@@ -193,6 +225,9 @@ export class UI {
     }
     if (isHangar && this.lastMenuData) {
       this.renderHangar(this.lastMenuData);
+    }
+    if (isStages) {
+      requestAnimationFrame(() => this.scrollSelectedStageIntoView(false));
     }
 
     if (notify && previousView !== this.activeView) {
@@ -354,46 +389,227 @@ export class UI {
     return (rect.top + rect.height * 0.5) / Math.max(1, window.innerHeight);
   }
 
+  bindWorldMapDrag() {
+    const viewport = this.worldMapViewport;
+    if (!viewport) return;
+
+    let drag = null;
+    viewport.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch' || event.target.closest('button')) return;
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        scrollLeft: viewport.scrollLeft,
+        scrollTop: viewport.scrollTop
+      };
+      viewport.classList.add('dragging');
+      viewport.setPointerCapture?.(event.pointerId);
+    });
+    viewport.addEventListener('pointermove', (event) => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      viewport.scrollLeft = drag.scrollLeft - (event.clientX - drag.startX);
+      viewport.scrollTop = drag.scrollTop - (event.clientY - drag.startY);
+    });
+    const endDrag = (event) => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      drag = null;
+      viewport.classList.remove('dragging');
+    };
+    viewport.addEventListener('pointerup', endDrag);
+    viewport.addEventListener('pointercancel', endDrag);
+  }
+
+  getStageState(level, progress, bests) {
+    const unlocked = UNLOCK_ALL_LEVELS || level.id <= progress.unlocked;
+    const best = bests[level.id] || 0;
+    const targetKm = levelDistanceKm(level);
+    return {
+      unlocked,
+      best,
+      targetKm,
+      completed: best >= targetKm,
+      progressRatio: targetKm > 0 ? Math.min(1, best / targetKm) : 0
+    };
+  }
+
+  selectStage(levelId, { scroll = true, notify = true } = {}) {
+    if (!this.lastMenuData) return;
+    const maxLevel = this.lastMenuData.levels.length;
+    const nextLevelId = Math.max(1, Math.min(maxLevel, levelId));
+    const changed = nextLevelId !== this.selectedLevelId;
+    this.selectedLevelId = nextLevelId;
+    this.renderStageMap(this.lastMenuData);
+    if (scroll) this.scrollSelectedStageIntoView(true);
+    if (notify && changed) this.handlers?.onMenuNavigate?.('stages');
+  }
+
+  scrollSelectedStageIntoView(smooth = true) {
+    const viewport = this.worldMapViewport;
+    const point = getStageMapPoint(this.selectedLevelId || 1);
+    if (!viewport || !point || !this.worldMap) return;
+
+    const left =
+      (point.x / WORLD_MAP_WIDTH) * this.worldMap.offsetWidth -
+      viewport.clientWidth / 2;
+    const top =
+      (point.y / WORLD_MAP_HEIGHT) * this.worldMap.offsetHeight -
+      viewport.clientHeight / 2;
+    viewport.scrollTo({
+      left: Math.max(0, left),
+      top: Math.max(0, top),
+      behavior: smooth ? 'smooth' : 'auto'
+    });
+  }
+
+  renderStageMap({ levels, progress, bests }) {
+    if (!this.worldMap || !this.stageDetail) return;
+    if (!this.selectedLevelId) {
+      this.selectedLevelId = Math.max(1, Math.min(levels.length, progress.unlocked || 1));
+    }
+
+    const gridLines = [];
+    for (let x = 100; x < WORLD_MAP_WIDTH; x += 100) {
+      gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="${WORLD_MAP_HEIGHT}" />`);
+    }
+    for (let y = 70; y < WORLD_MAP_HEIGHT; y += 70) {
+      gridLines.push(`<line x1="0" y1="${y}" x2="${WORLD_MAP_WIDTH}" y2="${y}" />`);
+    }
+
+    const landmasses = WORLD_MAP_LANDMASSES.map(
+      (land) => `<path class="world-map-land" d="${land.d}" fill="${land.fill}"><title>${land.name}</title></path>`
+    ).join('');
+
+    let previous = STAGE_MAP_START;
+    const routeSegments = levels.map((level) => {
+      const point = getStageMapPoint(level.id);
+      const state = this.getStageState(level, progress, bests);
+      const className = state.completed
+        ? 'route-segment completed'
+        : state.unlocked
+          ? 'route-segment available'
+          : 'route-segment locked';
+      let path;
+      if (point.wrapsMap) {
+        path = `
+          <path class="${className}" d="M ${previous.x} ${previous.y} Q 950 150 ${WORLD_MAP_WIDTH} 188" />
+          <path class="${className}" d="M 0 196 Q 16 200 ${point.x} ${point.y}" />`;
+      } else {
+        const controlX = (previous.x + point.x) / 2;
+        const controlY = Math.min(previous.y, point.y) - 34;
+        path = `<path class="${className}" d="M ${previous.x} ${previous.y} Q ${controlX} ${controlY} ${point.x} ${point.y}" />`;
+      }
+      previous = point;
+      return path;
+    }).join('');
+
+    const markers = levels.map((level) => {
+      const point = getStageMapPoint(level.id);
+      const state = this.getStageState(level, progress, bests);
+      const selected = level.id === this.selectedLevelId;
+      const current = level.id === Math.min(levels.length, progress.unlocked || 1);
+      const classes = [
+        'stage-marker',
+        state.completed ? 'completed' : '',
+        state.unlocked ? 'unlocked' : 'locked',
+        selected ? 'selected' : '',
+        current ? 'current' : ''
+      ].filter(Boolean).join(' ');
+      const symbol = state.completed ? '✓' : state.unlocked ? level.id : '🔒';
+      return `
+        <button
+          type="button"
+          class="${classes}"
+          data-level="${level.id}"
+          style="left:${(point.x / WORLD_MAP_WIDTH) * 100}%;top:${(point.y / WORLD_MAP_HEIGHT) * 100}%"
+          aria-label="${t('levelBadge', { level: level.id, name: t(level.nameKey) })}"
+          aria-pressed="${selected}"
+        >
+          <span class="stage-marker-number">${symbol}</span>
+          <span class="stage-marker-label">${point.city}</span>
+          ${selected ? '<span class="stage-marker-plane" aria-hidden="true">✈</span>' : ''}
+        </button>`;
+    }).join('');
+
+    this.worldMap.innerHTML = `
+      <svg class="world-map-svg" viewBox="0 0 ${WORLD_MAP_WIDTH} ${WORLD_MAP_HEIGHT}" role="img" aria-label="World route map">
+        <defs>
+          <linearGradient id="world-map-ocean" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="55%" stop-color="#0284c7" />
+            <stop offset="100%" stop-color="#075985" />
+          </linearGradient>
+        </defs>
+        <rect width="${WORLD_MAP_WIDTH}" height="${WORLD_MAP_HEIGHT}" fill="url(#world-map-ocean)" />
+        <g class="world-map-grid">${gridLines.join('')}</g>
+        <g class="world-map-lands">${landmasses}</g>
+        <g class="world-map-route">${routeSegments}</g>
+        <g class="world-map-compass" transform="translate(946 486)">
+          <circle r="34" />
+          <path d="M0 -28 L8 0 L0 28 L-8 0 Z" />
+          <path d="M-28 0 L0 -8 L28 0 L0 8 Z" />
+          <text y="-42">N</text>
+        </g>
+      </svg>
+      <div class="stage-map-start" style="left:${(STAGE_MAP_START.x / WORLD_MAP_WIDTH) * 100}%;top:${(STAGE_MAP_START.y / WORLD_MAP_HEIGHT) * 100}%" aria-hidden="true">
+        <span>⌂</span><small>${STAGE_MAP_START.city}</small>
+      </div>
+      ${markers}
+    `;
+
+    this.renderStageDetail({ levels, progress, bests });
+  }
+
+  renderStageDetail({ levels, progress, bests }) {
+    const level = levels.find((item) => item.id === this.selectedLevelId) || levels[0];
+    const state = this.getStageState(level, progress, bests);
+    const status = state.completed
+      ? t('stageCompleted')
+      : state.unlocked
+        ? t('stageAvailable')
+        : t('stageLocked');
+    const meta = state.unlocked
+      ? t('levelBest', {
+          distance: formatDistance(state.best),
+          total: formatDistance(state.targetKm)
+        })
+      : t('locked', { total: formatDistance(state.targetKm) });
+
+    this.stageDetail.innerHTML = `
+      <div class="stage-detail-main">
+        <button type="button" class="stage-nav-btn" data-stage-action="prev" aria-label="${t('previousStage')}" ${level.id <= 1 ? 'disabled' : ''}>‹</button>
+        <div class="stage-detail-copy">
+          <div class="stage-detail-kicker">
+            <span>${t('levelBadge', { level: level.id, name: '' }).replace(/·\s*$/, '').trim()}</span>
+            <span class="stage-status ${state.completed ? 'completed' : state.unlocked ? 'available' : 'locked'}">${status}</span>
+          </div>
+          <div class="stage-detail-route">${t(level.nameKey)}</div>
+          <div class="stage-detail-meta">${meta}</div>
+          <div class="stage-progress-track" aria-hidden="true">
+            <div class="stage-progress-fill" style="width:${Math.round(state.progressRatio * 100)}%"></div>
+          </div>
+        </div>
+        <button type="button" class="stage-nav-btn" data-stage-action="next" aria-label="${t('nextStage')}" ${level.id >= levels.length ? 'disabled' : ''}>›</button>
+      </div>
+      <button type="button" class="btn-primary stage-takeoff-btn" data-stage-action="start" ${state.unlocked ? '' : 'disabled'}>
+        ${state.unlocked ? `▶ ${t('takeOff')}` : `🔒 ${t('stageLocked')}`}
+      </button>
+    `;
+  }
+
+
   showMenu({ levels, progress, bests, coins, hangar }, view = this.activeView) {
     this.lastMenuData = { levels, progress, bests, coins, hangar };
-    this.levelList.innerHTML = '';
     this.menuCoins.textContent = coins;
 
     if (hangar && (!this.previewPlaneId || !PLANES.some((p) => p.id === this.previewPlaneId))) {
       this.previewPlaneId = hangar.selectedPlane;
     }
-
-    for (const level of levels) {
-      const unlocked = UNLOCK_ALL_LEVELS || level.id <= progress.unlocked;
-      const best = bests[level.id] || 0;
-      const targetKm = levelDistanceKm(level);
-      const completed = best >= targetKm;
-
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `level-card${unlocked ? '' : ' locked'}${completed ? ' completed' : ''}`;
-      card.dataset.level = String(level.id);
-      card.disabled = !unlocked;
-
-      const meta = unlocked
-        ? t('levelBest', {
-            distance: formatDistance(best),
-            total: formatDistance(targetKm)
-          })
-        : t('locked', { total: formatDistance(targetKm) });
-      const state = completed ? '✓' : unlocked ? '▶' : '🔒';
-
-      card.innerHTML = `
-        <span class="level-number">${String(level.id).padStart(2, '0')}</span>
-        <span class="level-info">
-          <span class="level-name">${t(level.nameKey)}</span>
-          <span class="level-meta">${meta}</span>
-        </span>
-        <span class="level-state">${state}</span>
-      `;
-
-      this.levelList.appendChild(card);
+    if (!this.selectedLevelId) {
+      this.selectedLevelId = Math.max(1, Math.min(levels.length, progress.unlocked || 1));
     }
+
+    this.renderStageMap({ levels, progress, bests });
 
     if (hangar) {
       this.renderHangar({ hangar, coins });
