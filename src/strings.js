@@ -7,11 +7,8 @@ const EN = {
 
   menuBadge: 'AROUND THE WORLD',
   menuTitle: 'FLAPPY PLANE',
-  menuSubtitle: '20 stages around the globe. Ready for takeoff?',
   menuPlay: 'PLAY',
-  menuPlayDescription: 'Choose a stage',
   menuHangar: 'HANGAR',
-  menuHangarDescription: 'Planes and upgrades',
   menuBack: 'Back to main menu',
   stagesTitle: 'SELECT STAGE',
   stagesSubtitle: '20 stages around the globe',
