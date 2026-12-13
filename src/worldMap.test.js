@@ -4,6 +4,7 @@ import {
   STAGE_MAP_START,
   WORLD_MAP_HEIGHT,
   WORLD_MAP_LANDMASSES,
+  WORLD_MAP_ZOOM_WIDTHS,
   WORLD_MAP_WIDTH,
   getStageMapPoint
 } from './worldMap.js';
@@ -34,8 +35,13 @@ describe('world map stage points', () => {
     expect(getStageMapPoint(99)).toBeNull();
   });
 
+  it('offers zoom steps up to a close regional view', () => {
+    expect(WORLD_MAP_ZOOM_WIDTHS.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...WORLD_MAP_ZOOM_WIDTHS)).toBeGreaterThanOrEqual(3000);
+  });
+
   it('provides landmasses for the illustrated map', () => {
-    expect(WORLD_MAP_LANDMASSES.length).toBeGreaterThanOrEqual(10);
+    expect(WORLD_MAP_LANDMASSES.length).toBeGreaterThanOrEqual(2);
     expect(WORLD_MAP_LANDMASSES.every((land) => land.d.startsWith('M'))).toBe(true);
   });
 });

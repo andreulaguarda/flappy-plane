@@ -9,9 +9,14 @@ import {
 import {
   STAGE_MAP_POINTS,
   STAGE_MAP_START,
+  WORLD_MAP_DEFAULT_ZOOM,
   WORLD_MAP_HEIGHT,
+  WORLD_MAP_LABELS,
   WORLD_MAP_LANDMASSES,
+  WORLD_MAP_LAT_LINES,
+  WORLD_MAP_LON_LINES,
   WORLD_MAP_WIDTH,
+  WORLD_MAP_ZOOM_WIDTHS,
   getStageMapPoint
 } from './worldMap.js';
 
@@ -88,6 +93,7 @@ export class UI {
 
     this.activeView = 'home';
     this.selectedLevelId = null;
+    this.mapZoomIndex = WORLD_MAP_DEFAULT_ZOOM;
     this.previewPlaneId = PLANES[0].id;
     this.lastMenuData = null;
     this.handlers = null;
@@ -161,6 +167,17 @@ export class UI {
     });
 
     this.bindWorldMapDrag();
+
+    this.stagePanel?.querySelector('.world-map-controls')?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-map-zoom]');
+      if (!button) return;
+      event.stopPropagation();
+      if (button.dataset.mapZoom === 'reset') {
+        this.scrollSelectedStageIntoView(true);
+      } else {
+        this.setMapZoom(this.mapZoomIndex + (button.dataset.mapZoom === 'in' ? 1 : -1));
+      }
+    });
 
     this.hangarPanel?.addEventListener('click', (event) => {
       const navBtn = event.target.closest('[data-hangar-nav]');
@@ -420,6 +437,41 @@ export class UI {
     viewport.addEventListener('pointercancel', endDrag);
   }
 
+  applyMapZoom() {
+    if (!this.worldMap) return;
+    const width = WORLD_MAP_ZOOM_WIDTHS[this.mapZoomIndex];
+    this.worldMap.style.width = `${width}px`;
+    this.worldMap.style.height = `${Math.round((width * WORLD_MAP_HEIGHT) / WORLD_MAP_WIDTH)}px`;
+    this.stagePanel
+      ?.querySelectorAll('[data-map-zoom]')
+      .forEach((button) => {
+        if (button.dataset.mapZoom === 'in') {
+          button.disabled = this.mapZoomIndex >= WORLD_MAP_ZOOM_WIDTHS.length - 1;
+        } else if (button.dataset.mapZoom === 'out') {
+          button.disabled = this.mapZoomIndex <= 0;
+        }
+      });
+  }
+
+  setMapZoom(index) {
+    const viewport = this.worldMapViewport;
+    const nextIndex = Math.max(0, Math.min(WORLD_MAP_ZOOM_WIDTHS.length - 1, index));
+    if (!viewport || nextIndex === this.mapZoomIndex) return;
+
+    const centerRatioX =
+      (viewport.scrollLeft + viewport.clientWidth / 2) / Math.max(1, this.worldMap.offsetWidth);
+    const centerRatioY =
+      (viewport.scrollTop + viewport.clientHeight / 2) / Math.max(1, this.worldMap.offsetHeight);
+    this.mapZoomIndex = nextIndex;
+    this.applyMapZoom();
+    viewport.scrollTo({
+      left: centerRatioX * this.worldMap.offsetWidth - viewport.clientWidth / 2,
+      top: centerRatioY * this.worldMap.offsetHeight - viewport.clientHeight / 2,
+      behavior: 'auto'
+    });
+    this.handlers?.onMenuNavigate?.('stages');
+  }
+
   getStageState(level, progress, bests) {
     const unlocked = UNLOCK_ALL_LEVELS || level.id <= progress.unlocked;
     const best = bests[level.id] || 0;
@@ -468,13 +520,18 @@ export class UI {
       this.selectedLevelId = Math.max(1, Math.min(levels.length, progress.unlocked || 1));
     }
 
-    const gridLines = [];
-    for (let x = 100; x < WORLD_MAP_WIDTH; x += 100) {
-      gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="${WORLD_MAP_HEIGHT}" />`);
-    }
-    for (let y = 70; y < WORLD_MAP_HEIGHT; y += 70) {
-      gridLines.push(`<line x1="0" y1="${y}" x2="${WORLD_MAP_WIDTH}" y2="${y}" />`);
-    }
+    const gridLines = [
+      ...WORLD_MAP_LON_LINES.map(
+        (x) => `<line x1="${x}" y1="0" x2="${x}" y2="${WORLD_MAP_HEIGHT}" />`
+      ),
+      ...WORLD_MAP_LAT_LINES.map(
+        (y) => `<line x1="0" y1="${y}" x2="${WORLD_MAP_WIDTH}" y2="${y}" />`
+      )
+    ];
+    const mapLabels = WORLD_MAP_LABELS.map(
+      (label) =>
+        `<text class="world-map-label ${label.kind}" x="${label.x}" y="${label.y}">${label.text}</text>`
+    ).join('');
 
     const landmasses = WORLD_MAP_LANDMASSES.map(
       (land) => `<path class="world-map-land" d="${land.d}" fill="${land.fill}"><title>${land.name}</title></path>`
@@ -492,11 +549,11 @@ export class UI {
       let path;
       if (point.wrapsMap) {
         path = `
-          <path class="${className}" d="M ${previous.x} ${previous.y} Q 950 150 ${WORLD_MAP_WIDTH} 188" />
-          <path class="${className}" d="M 0 196 Q 16 200 ${point.x} ${point.y}" />`;
+          <path class="${className}" d="M ${previous.x} ${previous.y} Q 950 228 ${WORLD_MAP_WIDTH} 252" />
+          <path class="${className}" d="M 0 258 Q 6 260 ${point.x} ${point.y}" />`;
       } else {
         const controlX = (previous.x + point.x) / 2;
-        const controlY = Math.min(previous.y, point.y) - 34;
+        const controlY = Math.min(previous.y, point.y) - 18;
         path = `<path class="${className}" d="M ${previous.x} ${previous.y} Q ${controlX} ${controlY} ${point.x} ${point.y}" />`;
       }
       previous = point;
@@ -517,11 +574,12 @@ export class UI {
       ].filter(Boolean).join(' ');
       const symbol = state.completed ? '✓' : state.unlocked ? level.id : '🔒';
       return `
+        <span class="stage-city-dot" style="left:${(point.x / WORLD_MAP_WIDTH) * 100}%;top:${(point.y / WORLD_MAP_HEIGHT) * 100}%;--marker-offset-x:${point.offsetX || 0}px;--marker-offset-y:${point.offsetY || 0}px"></span>
         <button
           type="button"
           class="${classes}"
           data-level="${level.id}"
-          style="left:${(point.x / WORLD_MAP_WIDTH) * 100}%;top:${(point.y / WORLD_MAP_HEIGHT) * 100}%"
+          style="left:${(point.x / WORLD_MAP_WIDTH) * 100}%;top:${(point.y / WORLD_MAP_HEIGHT) * 100}%;--marker-offset-x:${point.offsetX || 0}px;--marker-offset-y:${point.offsetY || 0}px"
           aria-label="${t('levelBadge', { level: level.id, name: t(level.nameKey) })}"
           aria-pressed="${selected}"
         >
@@ -543,20 +601,19 @@ export class UI {
         <rect width="${WORLD_MAP_WIDTH}" height="${WORLD_MAP_HEIGHT}" fill="url(#world-map-ocean)" />
         <g class="world-map-grid">${gridLines.join('')}</g>
         <g class="world-map-lands">${landmasses}</g>
+        <g class="world-map-labels">${mapLabels}</g>
         <g class="world-map-route">${routeSegments}</g>
-        <g class="world-map-compass" transform="translate(946 486)">
-          <circle r="34" />
-          <path d="M0 -28 L8 0 L0 28 L-8 0 Z" />
-          <path d="M-28 0 L0 -8 L28 0 L0 8 Z" />
-          <text y="-42">N</text>
+        <g class="world-map-compass" transform="translate(962 516)">
+          <circle r="15" />
+          <path d="M0 -12 L3.5 0 L0 12 L-3.5 0 Z" />
+          <path d="M-12 0 L0 -3.5 L12 0 L0 3.5 Z" />
+          <text y="-19">N</text>
         </g>
       </svg>
-      <div class="stage-map-start" style="left:${(STAGE_MAP_START.x / WORLD_MAP_WIDTH) * 100}%;top:${(STAGE_MAP_START.y / WORLD_MAP_HEIGHT) * 100}%" aria-hidden="true">
-        <span>⌂</span><small>${STAGE_MAP_START.city}</small>
-      </div>
       ${markers}
     `;
 
+    this.applyMapZoom();
     this.renderStageDetail({ levels, progress, bests });
   }
 

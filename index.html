@@ -97,8 +97,15 @@
       </div>
 
       <section class="stage-panel hidden-panel" id="stage-panel" aria-label="Stage map">
-        <div class="world-map-viewport" id="world-map-viewport">
-          <div class="world-map" id="world-map"></div>
+        <div class="world-map-wrap">
+          <div class="world-map-viewport" id="world-map-viewport">
+            <div class="world-map" id="world-map"></div>
+          </div>
+          <div class="world-map-controls">
+            <button type="button" data-map-zoom="in" aria-label="Zoom in">+</button>
+            <button type="button" data-map-zoom="out" aria-label="Zoom out">−</button>
+            <button type="button" data-map-zoom="reset" aria-label="Centre on selected stage">◎</button>
+          </div>
         </div>
         <p class="world-map-hint" data-i18n="mapHint">Drag to explore the route</p>
         <div class="stage-detail" id="stage-detail"></div>

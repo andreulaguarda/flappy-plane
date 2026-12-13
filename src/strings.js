@@ -15,7 +15,7 @@ const EN = {
   menuBack: 'Back to main menu',
   stagesTitle: 'SELECT STAGE',
   stagesSubtitle: '20 stages around the globe',
-  mapHint: 'Drag to explore the route',
+  mapHint: 'Drag to explore · +/− to zoom',
   takeOff: 'TAKE OFF',
   stageLocked: 'LOCKED',
   stageCompleted: 'COMPLETED ✓',
