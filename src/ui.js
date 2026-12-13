@@ -168,17 +168,6 @@ export class UI {
 
     this.bindWorldMapDrag();
 
-    this.stagePanel?.querySelector('.world-map-controls')?.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-map-zoom]');
-      if (!button) return;
-      event.stopPropagation();
-      if (button.dataset.mapZoom === 'reset') {
-        this.scrollSelectedStageIntoView(true);
-      } else {
-        this.setMapZoom(this.mapZoomIndex + (button.dataset.mapZoom === 'in' ? 1 : -1));
-      }
-    });
-
     this.hangarPanel?.addEventListener('click', (event) => {
       const navBtn = event.target.closest('[data-hangar-nav]');
       if (navBtn) {
@@ -224,6 +213,7 @@ export class UI {
     this.stagePanel?.classList.toggle('hidden-panel', !isStages);
     this.hangarPanel?.classList.toggle('hidden-panel', !isHangar);
     this.menuScreen?.classList.toggle('hangar-mode', isHangar);
+    this.menuScreen?.classList.toggle('stages-mode', isStages);
     this.menuCard?.classList.toggle('hangar-active', isHangar);
     this.menuCard?.classList.toggle('menu-home-active', isHome);
     this.menuCard?.classList.toggle('stages-active', isStages);
@@ -442,34 +432,6 @@ export class UI {
     const width = WORLD_MAP_ZOOM_WIDTHS[this.mapZoomIndex];
     this.worldMap.style.width = `${width}px`;
     this.worldMap.style.height = `${Math.round((width * WORLD_MAP_HEIGHT) / WORLD_MAP_WIDTH)}px`;
-    this.stagePanel
-      ?.querySelectorAll('[data-map-zoom]')
-      .forEach((button) => {
-        if (button.dataset.mapZoom === 'in') {
-          button.disabled = this.mapZoomIndex >= WORLD_MAP_ZOOM_WIDTHS.length - 1;
-        } else if (button.dataset.mapZoom === 'out') {
-          button.disabled = this.mapZoomIndex <= 0;
-        }
-      });
-  }
-
-  setMapZoom(index) {
-    const viewport = this.worldMapViewport;
-    const nextIndex = Math.max(0, Math.min(WORLD_MAP_ZOOM_WIDTHS.length - 1, index));
-    if (!viewport || nextIndex === this.mapZoomIndex) return;
-
-    const centerRatioX =
-      (viewport.scrollLeft + viewport.clientWidth / 2) / Math.max(1, this.worldMap.offsetWidth);
-    const centerRatioY =
-      (viewport.scrollTop + viewport.clientHeight / 2) / Math.max(1, this.worldMap.offsetHeight);
-    this.mapZoomIndex = nextIndex;
-    this.applyMapZoom();
-    viewport.scrollTo({
-      left: centerRatioX * this.worldMap.offsetWidth - viewport.clientWidth / 2,
-      top: centerRatioY * this.worldMap.offsetHeight - viewport.clientHeight / 2,
-      behavior: 'auto'
-    });
-    this.handlers?.onMenuNavigate?.('stages');
   }
 
   getStageState(level, progress, bests) {
@@ -504,9 +466,10 @@ export class UI {
     const left =
       (point.x / WORLD_MAP_WIDTH) * this.worldMap.offsetWidth -
       viewport.clientWidth / 2;
+    const detailHeight = this.stageDetail?.offsetHeight || 0;
+    const visibleHeight = Math.max(220, viewport.clientHeight - detailHeight - 28);
     const top =
-      (point.y / WORLD_MAP_HEIGHT) * this.worldMap.offsetHeight -
-      viewport.clientHeight / 2;
+      (point.y / WORLD_MAP_HEIGHT) * this.worldMap.offsetHeight - visibleHeight / 2;
     viewport.scrollTo({
       left: Math.max(0, left),
       top: Math.max(0, top),
