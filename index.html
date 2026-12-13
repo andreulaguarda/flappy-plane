@@ -61,7 +61,27 @@
   <div class="overlay-screen" id="menu-screen">
     <div class="modal-card menu-card">
       <div class="game-logo-badge" data-i18n="menuBadge">3D ARCADE</div>
-      <h1 class="game-title" data-i18n="menuTitle">FLAPPY PLANE</h1>
+      <h1 class="game-title" aria-label="Flappy Plane">
+        <svg class="game-title-art" viewBox="0 0 660 268" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="title-gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff7cc" />
+              <stop offset="38%" stop-color="#fde047" />
+              <stop offset="72%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#ea580c" />
+            </linearGradient>
+            <linearGradient id="title-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="45%" stop-color="#bae6fd" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </linearGradient>
+          </defs>
+          <path class="title-route" d="M42 196 C170 238 250 150 382 178 C486 200 548 132 618 82" />
+          <text class="title-word title-word-top" x="330" y="112" text-anchor="middle"><tspan rotate="-4">F</tspan><tspan rotate="3">L</tspan><tspan rotate="-2">A</tspan><tspan rotate="2">P</tspan><tspan rotate="-3">P</tspan><tspan rotate="4">Y</tspan></text>
+          <text class="title-word title-word-bottom" x="330" y="232" text-anchor="middle"><tspan rotate="3">P</tspan><tspan rotate="-2">L</tspan><tspan rotate="2">A</tspan><tspan rotate="-3">N</tspan><tspan rotate="3">E</tspan></text>
+          <text class="title-plane" x="596" y="76" text-anchor="middle">✈</text>
+        </svg>
+      </h1>
       <p class="game-subtitle" id="menu-subtitle" data-i18n="menuSubtitle">Ready for takeoff?</p>
       <div class="wallet-chip">
         <span class="coin-icon" aria-hidden="true"></span>

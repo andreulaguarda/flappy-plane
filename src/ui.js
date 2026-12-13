@@ -214,6 +214,7 @@ export class UI {
     this.hangarPanel?.classList.toggle('hidden-panel', !isHangar);
     this.menuScreen?.classList.toggle('hangar-mode', isHangar);
     this.menuScreen?.classList.toggle('stages-mode', isStages);
+    this.menuScreen?.classList.toggle('home-mode', isHome);
     this.menuCard?.classList.toggle('hangar-active', isHangar);
     this.menuCard?.classList.toggle('menu-home-active', isHome);
     this.menuCard?.classList.toggle('stages-active', isStages);

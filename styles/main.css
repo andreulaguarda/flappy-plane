@@ -285,15 +285,58 @@ html, body {
 }
 
 .game-title {
-  font-size: clamp(2.2rem, 7vw, 2.8rem);
+  margin: 0;
+  line-height: 0;
+}
+
+.game-title-art {
+  width: min(94vw, 580px);
+  height: auto;
+  overflow: visible;
+  filter:
+    drop-shadow(0 5px 0 rgba(124, 45, 18, 0.92))
+    drop-shadow(0 14px 22px rgba(15, 23, 42, 0.48));
+}
+
+.title-word {
+  font-family: 'Arial Black', 'Archivo Black', system-ui, sans-serif;
+  font-size: 118px;
   font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  background: linear-gradient(180deg, #ffffff 0%, #fde047 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.4));
-  margin-bottom: 10px;
+  letter-spacing: 1px;
+  paint-order: stroke fill;
+  stroke: #7c2d12;
+  stroke-width: 13px;
+  stroke-linejoin: round;
+}
+
+.title-word-top {
+  fill: url(#title-gold);
+}
+
+.title-word-bottom {
+  fill: url(#title-sky);
+  letter-spacing: 17px;
+}
+
+.title-route {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 17;
+  filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.45));
+}
+
+.title-plane {
+  fill: #ffffff;
+  font-size: 54px;
+  font-weight: 900;
+  stroke: #7c2d12;
+  stroke-width: 2.5px;
+  paint-order: stroke fill;
+  transform: rotate(18deg);
+  transform-origin: 596px 62px;
+  filter: drop-shadow(0 5px 5px rgba(15, 23, 42, 0.45));
 }
 
 .game-subtitle {
@@ -832,6 +875,85 @@ html, body {
     width: calc(100% - 20px);
     padding: 12px;
   }
+}
+
+/* Menú principal a pantalla completa, sobre la escena 3D */
+#menu-screen.home-mode {
+  padding: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.16), transparent 34%, transparent 58%, rgba(15, 23, 42, 0.34));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.menu-card.menu-home-active {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(26px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.menu-card.menu-home-active .game-title {
+  order: 1;
+  margin-top: clamp(4px, 3vh, 30px);
+}
+
+.menu-card.menu-home-active .game-logo-badge {
+  order: 2;
+  margin: -14px 0 0;
+  padding: 7px 20px;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(180deg, #e11d48, #9f1239);
+  color: #ffffff;
+  font-size: 0.82rem;
+  letter-spacing: 0.18em;
+  box-shadow: 0 5px 0 rgba(80, 7, 36, 0.9), 0 12px 24px rgba(15, 23, 42, 0.42);
+  transform: rotate(-2deg);
+}
+
+.menu-card.menu-home-active .game-subtitle {
+  order: 3;
+  margin: 16px 0 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.58);
+  color: #ffffff;
+  font-weight: 800;
+  text-shadow: 0 2px 4px rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.menu-card.menu-home-active .wallet-chip {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+  margin: 0;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.menu-card.menu-home-active .main-menu {
+  order: 4;
+  width: min(440px, 100%);
+  margin-top: auto;
+}
+
+.menu-card.menu-home-active .main-menu-btn-hangar {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.9));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .main-menu {
