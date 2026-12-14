@@ -536,7 +536,6 @@ export class UI {
         this.suppressMapClickUntil = Date.now() + 350;
       }
       if (pan.moved) {
-        this.hideRoutePlane();
         viewport.scrollLeft = pan.scrollLeft - dx;
         viewport.scrollTop = pan.scrollTop - dy;
         event.preventDefault();
@@ -576,6 +575,7 @@ export class UI {
     const max = WORLD_MAP_ZOOM_WIDTHS[WORLD_MAP_ZOOM_WIDTHS.length - 1];
     const nextWidth = Math.min(max, Math.max(min, width));
     if (Math.abs(nextWidth - this.mapZoomWidth) < 1) return;
+    this.hideRoutePlane();
 
     const rect = viewport.getBoundingClientRect();
     const anchorX = clientX ?? rect.left + rect.width / 2;
@@ -612,12 +612,20 @@ export class UI {
     }
   }
 
+  getStageOriginPoint(levelId) {
+    // Ciudad de salida: destino del nivel anterior (Londres en el nivel 1)
+    return levelId === 1
+      ? { ...STAGE_MAP_START, offsetX: 0, offsetY: -34 }
+      : getStageMapPoint(levelId - 1);
+  }
+
   updateOffscreenIndicator() {
     const indicator = this.stageOffscreenIndicator;
     const viewport = this.worldMapViewport;
     if (!indicator || !viewport || this.activeView !== 'stages') return;
+    const originLevelId = (this.selectedLevelId || 1) === 1 ? 20 : this.selectedLevelId - 1;
     const marker = this.worldMap?.querySelector(
-      `[data-map-copy="1"] [data-level="${this.selectedLevelId || 1}"]`
+      `[data-map-copy="1"] [data-level="${originLevelId}"]`
     );
     if (!marker) return;
 
@@ -647,62 +655,57 @@ export class UI {
     plane.style.opacity = '0';
   }
 
-  animateRoutePlane(levelId) {
+  animateRoutePlane(levelId, previousLevelId = levelId) {
     const plane = this.stageRoutePlane;
-    const panel = this.stagePanel;
-    const viewport = this.worldMapViewport;
-    if (!plane || !panel || !viewport || !levelId) return;
+    if (!plane || !this.worldMap || !levelId) return;
     const destination = getStageMapPoint(levelId);
-    if (!destination) return;
-    // El origen es el destino del nivel anterior (Londres en el nivel 1),
-    // en la copia del mapa más cercana para cruzar el Pacífico hacia el este.
-    const origin = levelId === 1
-      ? { ...STAGE_MAP_START, offsetX: 0, offsetY: -34 }
-      : getStageMapPoint(levelId - 1);
-    if (!origin) return;
-    let originX = origin.x;
-    while (originX - destination.x > WORLD_MAP_WIDTH / 2) originX -= WORLD_MAP_WIDTH;
-    while (destination.x - originX > WORLD_MAP_WIDTH / 2) originX += WORLD_MAP_WIDTH;
+    const origin = this.getStageOriginPoint(levelId);
+    const previousOrigin = this.getStageOriginPoint(previousLevelId);
+    if (!destination || !origin || !previousOrigin) return;
 
-    // Posición final del destino en pantalla, igual que la deja
-    // scrollSelectedStageIntoView, sin esperar a que acabe el desplazamiento.
-    const detailHeight = this.stageDetail?.offsetHeight || 0;
-    const visibleHeight = Math.max(220, viewport.clientHeight - detailHeight - 28);
+    // Anclado al mapa (copia central): se desplaza con él, sin rebote.
+    // Descansa en la ciudad de salida, apuntando al destino.
     const mapHeight = (this.mapZoomWidth * WORLD_MAP_HEIGHT) / WORLD_MAP_WIDTH;
-    const scrollTop = Math.max(
-      0,
-      (destination.y / WORLD_MAP_HEIGHT) * mapHeight - visibleHeight / 2
-    );
-    const toX = viewport.clientWidth / 2 + (destination.offsetX || 0);
-    const toY =
-      (destination.y / WORLD_MAP_HEIGHT) * mapHeight -
-      scrollTop +
-      (destination.offsetY || 0);
-    const fromX =
-      toX +
-      ((originX - destination.x) / WORLD_MAP_WIDTH) * this.mapZoomWidth +
-      ((origin.offsetX || 0) - (destination.offsetX || 0));
-    const fromY =
-      toY +
-      ((origin.y - destination.y) / WORLD_MAP_HEIGHT) * mapHeight +
-      ((origin.offsetY || 0) - (destination.offsetY || 0));
+    const toX = this.mapZoomWidth +
+      (origin.x / WORLD_MAP_WIDTH) * this.mapZoomWidth + (origin.offsetX || 0);
+    const toY = (origin.y / WORLD_MAP_HEIGHT) * mapHeight + (origin.offsetY || 0);
+    let previousX = previousOrigin.x;
+    while (previousX - origin.x > WORLD_MAP_WIDTH / 2) previousX -= WORLD_MAP_WIDTH;
+    while (origin.x - previousX > WORLD_MAP_WIDTH / 2) previousX += WORLD_MAP_WIDTH;
+    const fromX = toX +
+      ((previousX - origin.x) / WORLD_MAP_WIDTH) * this.mapZoomWidth +
+      ((previousOrigin.offsetX || 0) - (origin.offsetX || 0));
+    const fromY = toY +
+      ((previousOrigin.y - origin.y) / WORLD_MAP_HEIGHT) * mapHeight +
+      ((previousOrigin.offsetY || 0) - (origin.offsetY || 0));
     const distance = Math.hypot(toX - fromX, toY - fromY);
 
+    let destX = destination.x;
+    while (destX - origin.x > WORLD_MAP_WIDTH / 2) destX -= WORLD_MAP_WIDTH;
+    while (origin.x - destX > WORLD_MAP_WIDTH / 2) destX += WORLD_MAP_WIDTH;
+    const restAngle = Math.atan2(
+      ((destination.y - origin.y) / WORLD_MAP_HEIGHT) * mapHeight,
+      ((destX - origin.x) / WORLD_MAP_WIDTH) * this.mapZoomWidth
+    ) * (180 / Math.PI);
+    const flightAngle = Math.atan2(toY - fromY, toX - fromX) * (180 / Math.PI);
+    // El SVG del avioncito apunta al este: rotate es la dirección exacta
+    const resting = `translate(-50%, calc(-50% - 27px)) rotate(${restAngle}deg)`;
+
+    this.worldMap.appendChild(plane);
     plane.getAnimations?.().forEach((animation) => animation.cancel());
     plane.style.left = `${toX}px`;
     plane.style.top = `${toY}px`;
-    const angle = Math.atan2(toY - fromY, toX - fromX) * (180 / Math.PI) + 45;
-    // Descansa sobre el punto sin tapar su número
-    const resting = `translate(-50%, calc(-50% - 27px)) rotate(${angle}deg)`;
+    plane.style.opacity = '1';
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || distance < 4) {
-      plane.style.opacity = '1';
       plane.style.transform = resting;
       return;
     }
-    plane.style.opacity = '1';
     plane.animate(
       [
-        { transform: `translate(${fromX - toX}px, ${fromY - toY}px) ${resting} scale(0.85)`, opacity: 0 },
+        {
+          transform: `translate(${fromX - toX}px, ${fromY - toY}px) translate(-50%, calc(-50% - 27px)) rotate(${flightAngle}deg) scale(0.85)`,
+          opacity: 0
+        },
         { opacity: 1, offset: 0.12 },
         { transform: `${resting} scale(1)`, opacity: 1 }
       ],
@@ -732,22 +735,17 @@ export class UI {
     const maxLevel = this.lastMenuData.levels.length;
     const nextLevelId = Math.max(1, Math.min(maxLevel, levelId));
     const changed = nextLevelId !== this.selectedLevelId;
+    const previousLevelId = this.selectedLevelId || nextLevelId;
     this.selectedLevelId = nextLevelId;
     this.renderStageMap(this.lastMenuData);
     if (scroll) this.scrollSelectedStageIntoView(true);
-    if (changed) {
-      // Esperar a que el mapa termine de desplazarse para medir el destino
-      const token = (this.routePlaneToken = (this.routePlaneToken || 0) + 1);
-      window.setTimeout(() => {
-        if (token === this.routePlaneToken) this.animateRoutePlane(nextLevelId);
-      }, scroll ? 380 : 0);
-    }
+    if (changed) this.animateRoutePlane(nextLevelId, previousLevelId);
     if (notify && changed) this.handlers?.onMenuNavigate?.('stages');
   }
 
   scrollSelectedStageIntoView(smooth = true) {
     const viewport = this.worldMapViewport;
-    const point = getStageMapPoint(this.selectedLevelId || 1);
+    const point = this.getStageOriginPoint(this.selectedLevelId || 1);
     if (!viewport || !point || !this.worldMap) return;
 
     const left =
@@ -825,7 +823,6 @@ export class UI {
         current ? 'current' : ''
       ].filter(Boolean).join(' ');
       const symbol = state.completed ? '✓' : state.unlocked ? level.id : '🔒';
-      const medal = state.best > 0 ? getMedalInfo(state.best, state.targetKm) : null;
       return `
         <button
           type="button"
@@ -837,7 +834,6 @@ export class UI {
           ${copyIndex === 1 ? '' : 'tabindex="-1" aria-hidden="true"'}
         >
           <span class="stage-marker-number">${symbol}</span>
-          ${medal ? `<span class="stage-marker-medal" aria-hidden="true">${medal.icon}</span>` : ''}
           <span class="stage-marker-label">${point.city}</span>
         </button>`;
     }).join('');
@@ -922,25 +918,16 @@ export class UI {
 
     this.applyMapZoom();
     this.renderStageDetail({ levels, progress, bests });
+    if (this.activeView === 'stages') this.animateRoutePlane(this.selectedLevelId);
   }
 
   renderStageDetail({ levels, progress, bests }) {
     const level = levels.find((item) => item.id === this.selectedLevelId) || levels[0];
     const state = this.getStageState(level, progress, bests);
-    const difficultyKey = level.id <= 4
-      ? 'difficultyEasy'
-      : level.id <= 8
-        ? 'difficultyNormal'
-        : level.id <= 12
-          ? 'difficultyHard'
-          : level.id <= 16
-            ? 'difficultyExpert'
-            : 'difficultyMaster';
     const medal = state.best > 0 ? getMedalInfo(state.best, state.targetKm) : null;
     const metaParts = [
       `📏 ${formatDistance(state.targetKm)}`,
-      `⏱️ ${t('stageDuration', { seconds: Math.round(level.durationSec || 0) })}`,
-      `⭐ ${t(difficultyKey)}`
+      `⏱️ ${t('stageDuration', { seconds: Math.round(level.durationSec || 0) })}`
     ];
     if (medal) metaParts.push(`${medal.icon} ${Math.round(state.progressRatio * 100)}%`);
     if (!state.unlocked && level.id > 1) {
