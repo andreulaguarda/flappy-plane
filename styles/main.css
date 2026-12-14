@@ -655,33 +655,20 @@ html, body {
   text-anchor: middle;
 }
 
-.stage-city-dot {
-  position: absolute;
-  z-index: 3;
-  width: 9px;
-  height: 9px;
-  transform: translate(-50%, -50%);
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  background: #e11d48;
-  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.55);
-  pointer-events: none;
-}
-
 .stage-marker {
   position: absolute;
   z-index: 4;
-  width: 36px;
-  height: 36px;
+  /* Punto gordo único por ciudad, estilo Super Pang */
+  width: 34px;
+  height: 34px;
   transform: translate(calc(-50% + var(--marker-offset-x, 0px)), calc(-50% + var(--marker-offset-y, 0px)));
   border: 3px solid #ffffff;
-  border-radius: 50% 50% 50% 8px;
-  rotate: -45deg;
-  background: linear-gradient(180deg, #fb7185, #e11d48);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fda4af 0%, #f43f5e 45%, #be123c 100%);
   color: #ffffff;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 5px 0 rgba(136, 19, 55, 0.9), 0 10px 18px rgba(15, 23, 42, 0.42);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.45);
   transition: scale 0.14s ease, filter 0.14s ease;
 }
 
@@ -693,14 +680,14 @@ html, body {
 }
 
 .stage-marker.completed {
-  background: linear-gradient(180deg, #fde047, #f59e0b);
+  background: radial-gradient(circle at 35% 30%, #fef08a 0%, #facc15 45%, #d97706 100%);
   color: #713f12;
-  box-shadow: 0 5px 0 #92400e, 0 10px 18px rgba(15, 23, 42, 0.42);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.45);
 }
 
 .stage-marker.locked {
-  background: linear-gradient(180deg, #94a3b8, #475569);
-  box-shadow: 0 5px 0 #1e293b, 0 10px 18px rgba(15, 23, 42, 0.42);
+  background: radial-gradient(circle at 35% 30%, #cbd5e1 0%, #94a3b8 45%, #475569 100%);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.45);
 }
 
 .stage-marker.current::after {
@@ -728,7 +715,6 @@ html, body {
   inset: 0;
   display: grid;
   place-items: center;
-  rotate: 45deg;
   font-size: 0.82rem;
   font-weight: 900;
   line-height: 1;
@@ -742,7 +728,7 @@ html, body {
   position: absolute;
   left: 100%;
   top: 0;
-  transform: translate(-62%, -38%) rotate(45deg);
+  transform: translate(-62%, -38%);
   font-size: 0.82rem;
   filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.55));
   pointer-events: none;
@@ -750,9 +736,9 @@ html, body {
 
 .stage-marker-label {
   position: absolute;
-  left: 100%;
+  left: 50%;
   top: 100%;
-  transform: translate(-50%, 8px) rotate(45deg);
+  transform: translate(-50%, 6px);
   padding: 3px 8px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.88);
@@ -772,23 +758,6 @@ html, body {
 .stage-marker:hover .stage-marker-label,
 .stage-marker:focus-visible .stage-marker-label {
   opacity: 1;
-}
-
-.stage-marker-plane {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: rotate(45deg) translate(-50%, -40px);
-  font-size: 1.45rem;
-  color: #fef08a;
-  text-shadow: 0 3px 5px rgba(15, 23, 42, 0.75);
-  animation: stage-plane-bob 1.15s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes stage-plane-bob {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -5px; }
 }
 
 .stage-offscreen-indicator {
@@ -1040,7 +1009,7 @@ html, body {
 .menu-card.menu-home-active .main-menu {
   order: 3;
   margin-top: auto;
-  margin-bottom: clamp(30px, 6vh, 64px);
+  margin-bottom: clamp(64px, 11vh, 110px);
 }
 
 .main-menu {
@@ -1516,6 +1485,8 @@ html, body {
 }
 
 .hangar-attrs-grid {
+  /* Un poco más de aire sobre las cajitas... */
+  margin-top: 8px;
   display: grid;
   /* Columnas y filas iguales siempre, sea cual sea el texto del valor */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1592,6 +1563,8 @@ html, body {
 
 
 .plane-price {
+  /* ...y las cajitas más cerca del botón, sin perder el hueco fijo */
+  margin: -2px 0 -6px;
   min-height: 1.2em;
   text-align: center;
   font-size: 0.78rem;

@@ -286,7 +286,10 @@ export class UI {
       this.renderHangar(this.lastMenuData);
     }
     if (isStages) {
-      requestAnimationFrame(() => this.scrollSelectedStageIntoView(false));
+      requestAnimationFrame(() => {
+        this.scrollSelectedStageIntoView(false);
+        this.animateRoutePlane(this.selectedLevelId || 1);
+      });
     }
 
     if (notify && previousView !== this.activeView) {
@@ -533,6 +536,7 @@ export class UI {
         this.suppressMapClickUntil = Date.now() + 350;
       }
       if (pan.moved) {
+        this.hideRoutePlane();
         viewport.scrollLeft = pan.scrollLeft - dx;
         viewport.scrollTop = pan.scrollTop - dy;
         event.preventDefault();
@@ -553,6 +557,7 @@ export class UI {
 
     viewport.addEventListener('wheel', (event) => {
       event.preventDefault();
+      this.hideRoutePlane();
       const factor = Math.exp(-event.deltaY * 0.0016);
       this.setMapZoomWidth(this.mapZoomWidth * factor, event.clientX, event.clientY);
     }, { passive: false });
@@ -635,36 +640,77 @@ export class UI {
     indicator.style.transform = `translate(-50%, -50%) rotate(${angle}rad)`;
   }
 
-  animateRoutePlane(previousLevelId, nextLevelId) {
+  hideRoutePlane() {
+    const plane = this.stageRoutePlane;
+    if (!plane) return;
+    plane.getAnimations?.().forEach((animation) => animation.cancel());
+    plane.style.opacity = '0';
+  }
+
+  animateRoutePlane(levelId) {
     const plane = this.stageRoutePlane;
     const panel = this.stagePanel;
-    if (!plane || !panel || !previousLevelId || previousLevelId === nextLevelId) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const previousMarker = this.worldMap?.querySelector(
-      `[data-map-copy="1"] [data-level="${previousLevelId}"]`
-    );
-    if (!previousMarker) return;
+    const viewport = this.worldMapViewport;
+    if (!plane || !panel || !viewport || !levelId) return;
+    const destination = getStageMapPoint(levelId);
+    if (!destination) return;
+    // El origen es el destino del nivel anterior (Londres en el nivel 1),
+    // en la copia del mapa más cercana para cruzar el Pacífico hacia el este.
+    const origin = levelId === 1
+      ? { ...STAGE_MAP_START, offsetX: 0, offsetY: -34 }
+      : getStageMapPoint(levelId - 1);
+    if (!origin) return;
+    let originX = origin.x;
+    while (originX - destination.x > WORLD_MAP_WIDTH / 2) originX -= WORLD_MAP_WIDTH;
+    while (destination.x - originX > WORLD_MAP_WIDTH / 2) originX += WORLD_MAP_WIDTH;
 
-    const panelRect = panel.getBoundingClientRect();
-    const fromRect = previousMarker.getBoundingClientRect();
-    const fromX = fromRect.left + fromRect.width / 2 - panelRect.left;
-    const fromY = fromRect.top + fromRect.height / 2 - panelRect.top;
+    // Posición final del destino en pantalla, igual que la deja
+    // scrollSelectedStageIntoView, sin esperar a que acabe el desplazamiento.
     const detailHeight = this.stageDetail?.offsetHeight || 0;
-    const toX = panelRect.width / 2;
-    const toY = Math.max(120, (panelRect.height - detailHeight - 28) / 2);
-    if (fromX < -60 || fromX > panelRect.width + 60 || fromY < -60 || fromY > panelRect.height + 60) return;
+    const visibleHeight = Math.max(220, viewport.clientHeight - detailHeight - 28);
+    const mapHeight = (this.mapZoomWidth * WORLD_MAP_HEIGHT) / WORLD_MAP_WIDTH;
+    const scrollTop = Math.max(
+      0,
+      (destination.y / WORLD_MAP_HEIGHT) * mapHeight - visibleHeight / 2
+    );
+    const toX = viewport.clientWidth / 2 + (destination.offsetX || 0);
+    const toY =
+      (destination.y / WORLD_MAP_HEIGHT) * mapHeight -
+      scrollTop +
+      (destination.offsetY || 0);
+    const fromX =
+      toX +
+      ((originX - destination.x) / WORLD_MAP_WIDTH) * this.mapZoomWidth +
+      ((origin.offsetX || 0) - (destination.offsetX || 0));
+    const fromY =
+      toY +
+      ((origin.y - destination.y) / WORLD_MAP_HEIGHT) * mapHeight +
+      ((origin.offsetY || 0) - (destination.offsetY || 0));
+    const distance = Math.hypot(toX - fromX, toY - fromY);
 
     plane.getAnimations?.().forEach((animation) => animation.cancel());
-    plane.style.left = `${fromX}px`;
-    plane.style.top = `${fromY}px`;
+    plane.style.left = `${toX}px`;
+    plane.style.top = `${toY}px`;
     const angle = Math.atan2(toY - fromY, toX - fromX) * (180 / Math.PI) + 45;
+    // Descansa sobre el punto sin tapar su número
+    const resting = `translate(-50%, calc(-50% - 27px)) rotate(${angle}deg)`;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || distance < 4) {
+      plane.style.opacity = '1';
+      plane.style.transform = resting;
+      return;
+    }
+    plane.style.opacity = '1';
     plane.animate(
       [
-        { transform: `translate(-50%, -50%) rotate(${angle}deg) scale(0.8)`, opacity: 0 },
-        { transform: `translate(${((toX - fromX) / 2)}px, ${((toY - fromY) / 2) - 42}px) translate(-50%, -50%) rotate(${angle}deg) scale(1.15)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(${toX - fromX}px, ${toY - fromY}px) translate(-50%, -50%) rotate(${angle}deg) scale(0.9)`, opacity: 0 }
+        { transform: `translate(${fromX - toX}px, ${fromY - toY}px) ${resting} scale(0.85)`, opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { transform: `${resting} scale(1)`, opacity: 1 }
       ],
-      { duration: 680, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      {
+        duration: Math.min(1100, Math.max(500, distance * 2.2)),
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'forwards'
+      }
     );
   }
 
@@ -685,12 +731,17 @@ export class UI {
     if (!this.lastMenuData) return;
     const maxLevel = this.lastMenuData.levels.length;
     const nextLevelId = Math.max(1, Math.min(maxLevel, levelId));
-    const previousLevelId = this.selectedLevelId;
     const changed = nextLevelId !== this.selectedLevelId;
     this.selectedLevelId = nextLevelId;
     this.renderStageMap(this.lastMenuData);
     if (scroll) this.scrollSelectedStageIntoView(true);
-    if (changed) this.animateRoutePlane(previousLevelId, nextLevelId);
+    if (changed) {
+      // Esperar a que el mapa termine de desplazarse para medir el destino
+      const token = (this.routePlaneToken = (this.routePlaneToken || 0) + 1);
+      window.setTimeout(() => {
+        if (token === this.routePlaneToken) this.animateRoutePlane(nextLevelId);
+      }, scroll ? 380 : 0);
+    }
     if (notify && changed) this.handlers?.onMenuNavigate?.('stages');
   }
 
@@ -746,13 +797,16 @@ export class UI {
           : 'route-segment locked';
       let path;
       if (point.wrapsMap) {
+        // Recta que cruza el Pacífico: la altura en el borde se interpola
+        // para que los dos trozos queden alineados entre copias del mapa.
+        const t = (WORLD_MAP_WIDTH - previous.x) /
+          ((WORLD_MAP_WIDTH - previous.x) + point.x);
+        const edgeY = previous.y + (point.y - previous.y) * t;
         path = `
-          <path class="${className}" d="M ${previous.x} ${previous.y} Q 950 228 ${WORLD_MAP_WIDTH} 252" />
-          <path class="${className}" d="M 0 258 Q 6 260 ${point.x} ${point.y}" />`;
+          <path class="${className}" d="M ${previous.x} ${previous.y} L ${WORLD_MAP_WIDTH} ${edgeY}" />
+          <path class="${className}" d="M 0 ${edgeY} L ${point.x} ${point.y}" />`;
       } else {
-        const controlX = (previous.x + point.x) / 2;
-        const controlY = Math.min(previous.y, point.y) - 18;
-        path = `<path class="${className}" d="M ${previous.x} ${previous.y} Q ${controlX} ${controlY} ${point.x} ${point.y}" />`;
+        path = `<path class="${className}" d="M ${previous.x} ${previous.y} L ${point.x} ${point.y}" />`;
       }
       previous = point;
       return path;
@@ -773,7 +827,6 @@ export class UI {
       const symbol = state.completed ? '✓' : state.unlocked ? level.id : '🔒';
       const medal = state.best > 0 ? getMedalInfo(state.best, state.targetKm) : null;
       return `
-        <span class="stage-city-dot" style="left:${(point.x / WORLD_MAP_WIDTH) * 100}%;top:${(point.y / WORLD_MAP_HEIGHT) * 100}%;--marker-offset-x:${point.offsetX || 0}px;--marker-offset-y:${point.offsetY || 0}px"></span>
         <button
           type="button"
           class="${classes}"
@@ -786,7 +839,6 @@ export class UI {
           <span class="stage-marker-number">${symbol}</span>
           ${medal ? `<span class="stage-marker-medal" aria-hidden="true">${medal.icon}</span>` : ''}
           <span class="stage-marker-label">${point.city}</span>
-          ${selected ? '<span class="stage-marker-plane" aria-hidden="true">✈</span>' : ''}
         </button>`;
     }).join('');
 
@@ -815,7 +867,7 @@ export class UI {
       <div class="world-map-copy" data-map-copy="${copyIndex}" style="left:${copyIndex * (100 / 3)}%">
       <svg class="world-map-svg" viewBox="0 0 ${WORLD_MAP_WIDTH} ${WORLD_MAP_HEIGHT}" role="img" aria-label="World route map">
         <defs>
-          <linearGradient id="world-map-ocean-${copyIndex}" x1="0" y1="0" x2="0.35" y2="1">
+          <linearGradient id="world-map-ocean-${copyIndex}" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#7dd3fc" />
             <stop offset="42%" stop-color="#0ea5e9" />
             <stop offset="78%" stop-color="#0369a1" />
@@ -828,13 +880,13 @@ export class UI {
             <stop offset="68%" stop-color="#79b657" />
             <stop offset="100%" stop-color="#a8c686" />
           </linearGradient>
-          <radialGradient id="world-map-ocean-glow-${copyIndex}" cx="0.5" cy="0.42" r="0.75">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.2" />
-            <stop offset="58%" stop-color="#ffffff" stop-opacity="0.04" />
-            <stop offset="100%" stop-color="#082f49" stop-opacity="0.24" />
-          </radialGradient>
-          <pattern id="world-map-waves-${copyIndex}" width="34" height="18" patternUnits="userSpaceOnUse">
-            <path d="M2 9 Q9 4 16 9 T30 9" fill="none" stroke="#e0f2fe" stroke-opacity="0.16" stroke-width="1.4" stroke-linecap="round" />
+          <linearGradient id="world-map-ocean-glow-${copyIndex}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16" />
+            <stop offset="45%" stop-color="#ffffff" stop-opacity="0.03" />
+            <stop offset="100%" stop-color="#082f49" stop-opacity="0.22" />
+          </linearGradient>
+          <pattern id="world-map-waves-${copyIndex}" width="25" height="18" patternUnits="userSpaceOnUse">
+            <path d="M1 9 Q7 4 13 9 T25 9" fill="none" stroke="#e0f2fe" stroke-opacity="0.16" stroke-width="1.4" stroke-linecap="round" />
           </pattern>
           <clipPath id="world-map-land-clip-${copyIndex}">${landPaths}</clipPath>
         </defs>
