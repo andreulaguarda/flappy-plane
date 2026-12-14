@@ -154,6 +154,14 @@ html, body {
   transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.score-num { position: relative; }
+.score-unit {
+  position: absolute;
+  left: calc(100% + 8px);
+  bottom: 0.08em;
+  font-size: 0.42em;
+  letter-spacing: 0;
+}
 #score-display.pop {
   transform: scale(1.28);
   color: var(--accent);
@@ -713,7 +721,7 @@ html, body {
   box-shadow: 0 3px 8px rgba(15, 23, 42, 0.45);
 }
 
-.stage-marker.current::after {
+.stage-marker.selected::after {
   content: '';
   position: absolute;
   inset: -11px;
@@ -1626,3 +1634,24 @@ html, body {
   cursor: not-allowed;
   filter: grayscale(0.35);
 }
+
+/* Altavoz en el menú principal, esquina superior derecha */
+.menu-card .menu-sound-btn {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 30;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #7c2d12;
+  background: linear-gradient(180deg, #38bdf8, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 4px 0 #7c2d12, 0 8px 16px rgba(0,0,0,0.3);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.menu-card.menu-home-active .menu-sound-btn { display: flex; }
+.menu-card .menu-sound-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #7c2d12; }

@@ -64,17 +64,17 @@ export function createEnvironment(scene) {
 
   // Monte Fuji monumental en el horizonte lejano (Nivel 11: Manila -> Tokio)
   const fujiGroup = new THREE.Group();
-  fujiGroup.position.set(8, CONFIG.floorY - 2.2, -46);
+  fujiGroup.position.set(8, CONFIG.floorY - 4.5, -46);
   const fujiBase = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.2, 16.5, 17.5, 10),
+    new THREE.ConeGeometry(17.5, 24, 10),
     new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.75, flatShading: true })
   );
-  fujiBase.position.y = 8.75;
+  fujiBase.position.y = 12;
   const fujiSnow = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.3, 6.8, 6.2, 10),
+    new THREE.ConeGeometry(5.5, 7.5, 10),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45, flatShading: true })
   );
-  fujiSnow.position.y = 14.5;
+  fujiSnow.position.y = 20.35;
   fujiGroup.add(fujiBase, fujiSnow);
   fujiGroup.visible = false;
   envGroup.add(fujiGroup);

@@ -1342,11 +1342,12 @@ export function createObstacleSystem(scene) {
   scene.add(group);
 
   const obstacles = [];
+  const debris = [];
   let lastGapY = null;
 
   function pickGapY(level) {
-    const minGapY = -3.6;
-    const maxGapY = 5.2;
+    const minGapY = -2.2;
+    const maxGapY = 5.8;
     const maxStep = Number.isFinite(level?.maxGapStep) ? level.maxGapStep : 4.5;
 
     if (lastGapY === null) {
@@ -1398,6 +1399,53 @@ export function createObstacleSystem(scene) {
     for (const obs of obstacles) {
       obs.mesh.position.x -= scrollSpeed * dt;
     }
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const chunk = debris[i];
+      chunk.velocity.y -= 26 * dt;
+      chunk.mesh.position.x += (chunk.velocity.x - scrollSpeed) * dt;
+      chunk.mesh.position.y += chunk.velocity.y * dt;
+      chunk.mesh.rotation.x += chunk.spin.x * dt;
+      chunk.mesh.rotation.z += chunk.spin.z * dt;
+      if (chunk.mesh.position.y < CONFIG.floorY - 3) {
+        group.remove(chunk.mesh);
+        chunk.mesh.geometry.dispose();
+        debris.splice(i, 1);
+      }
+    }
+  }
+
+  // El escudo rompe la columna: trozos que salen despedidos y caen
+  function breakObstacle(obs) {
+    if (!obs || obs.broken) return;
+    obs.broken = true;
+    const style = COLUMN_STYLES[obs.bottomCity] || COLUMN_STYLES.london;
+    const colors = [style.shaftHex, style.capHex, style.secondaryHex, style.accentHex];
+    const gapTop = obs.gapY + obs.gapHeight * 0.5;
+    const gapBottom = obs.gapY - obs.gapHeight * 0.5;
+    for (let i = 0; i < 18; i++) {
+      const top = i % 2 === 0;
+      const size = 0.35 + Math.random() * 0.75;
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(size, size * (0.7 + Math.random() * 0.8), size),
+        makeMat(colors[i % colors.length], 0.7)
+      );
+      mesh.position.set(
+        obs.mesh.position.x + (Math.random() - 0.5) * 1.4,
+        top ? gapTop + Math.random() * 3.2 : gapBottom - Math.random() * 3.2,
+        (Math.random() - 0.5) * 1.2
+      );
+      mesh.castShadow = true;
+      group.add(mesh);
+      debris.push({
+        mesh,
+        velocity: {
+          x: (Math.random() - 0.3) * 5,
+          y: 2.5 + Math.random() * 5
+        },
+        spin: { x: (Math.random() - 0.5) * 9, z: (Math.random() - 0.5) * 9 }
+      });
+    }
+    obs.mesh.visible = false;
   }
 
   function cleanup() {
@@ -1424,6 +1472,7 @@ export function createObstacleSystem(scene) {
     group,
     obstacles,
     spawn,
+    breakObstacle,
     move,
     cleanup,
     clear

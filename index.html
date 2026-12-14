@@ -25,29 +25,9 @@
       </div>
 
       <div class="score-center">
-        <div id="score-display">0 km</div>
+        <div id="score-display"><span class="score-num">0<span class="score-unit">km</span></span></div>
       </div>
 
-      <div class="hud-controls">
-        <button class="icon-btn" id="btn-sound" data-i18n-title="soundToggle" title="Toggle sound" aria-label="Toggle sound">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-          <svg id="icon-sound-off" class="hidden-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
-          </svg>
-        </button>
-        <button class="icon-btn" id="btn-pause" data-i18n-title="pauseToggle" title="Pause game" aria-label="Pause game">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
-            <rect x="5" y="4" width="5" height="16" rx="2"></rect>
-            <rect x="14" y="4" width="5" height="16" rx="2"></rect>
-          </svg>
-        </button>
-      </div>
     </div>
   </div>
 
@@ -60,6 +40,18 @@
   <!-- Main menu -->
   <div class="overlay-screen" id="menu-screen">
     <div class="modal-card menu-card">
+      <button class="menu-sound-btn" id="btn-sound" data-i18n-title="soundToggle" title="Toggle sound" aria-label="Toggle sound">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="hidden-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
       <div class="game-logo-badge" data-i18n="menuBadge">3D ARCADE</div>
       <h1 class="game-title" aria-label="Flappy Plane">
         <svg class="game-title-art" viewBox="0 0 660 268" aria-hidden="true" focusable="false">
@@ -119,12 +111,12 @@
         <div class="stage-progress-summary" id="stage-progress-summary"></div>
         <button type="button" class="stage-offscreen-indicator hidden-panel" id="stage-offscreen-indicator" aria-label="Center selected stage">➤</button>
         <div class="stage-route-plane" id="stage-route-plane" aria-hidden="true"><svg viewBox="0 0 48 48">
-        <path d="M4 17 L11 21 L11 27 L4 31 Q2 24 4 17 Z" fill="#e11d48" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
-        <rect x="20" y="2" width="8" height="44" rx="4" fill="#e11d48" stroke="#7c2d12" stroke-width="2"/>
-        <path d="M6 24 Q6 19 16 18.5 L34 20 Q42 21 42 24 Q42 27 34 28 L16 29.5 Q6 29 6 24 Z" fill="#facc15" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="17" cy="24" r="3.4" fill="#7dd3fc" stroke="#7c2d12" stroke-width="1.8"/>
-        <line x1="45" y1="14" x2="45" y2="34" stroke="#7c2d12" stroke-width="3.4" stroke-linecap="round"/>
-        <circle cx="43" cy="24" r="2.4" fill="#92400e"/>
+        <path d="M3 15 L11 20.5 L11 27.5 L3 33 Q1 24 3 15 Z" fill="#e11d48" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="19" y="2" width="8" height="44" rx="4" fill="#e11d48" stroke="#7c2d12" stroke-width="2"/>
+        <path d="M6 24 Q6 19.5 15 19 L33 20 Q41 20.8 41 24 Q41 27.2 33 28 L15 29 Q6 28.5 6 24 Z" fill="#facc15" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="32" cy="24" r="3.4" fill="#7dd3fc" stroke="#7c2d12" stroke-width="1.8"/>
+        <line x1="45" y1="12" x2="45" y2="36" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="43" cy="24" r="2.2" fill="#92400e"/>
       </svg></div>
         <div class="stage-detail" id="stage-detail"></div>
       </section>

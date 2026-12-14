@@ -124,7 +124,6 @@ export class UI {
     this.btnNextLevel.addEventListener('click', wrap(handlers.onNextLevel));
     this.btnRetryComplete.addEventListener('click', wrap(handlers.onRetry));
     this.btnMenuComplete.addEventListener('click', wrap(handlers.onMenu));
-    this.btnPause.addEventListener('click', wrap(handlers.onPauseToggle));
     this.btnSound.addEventListener('click', wrap(handlers.onSoundToggle));
 
     this.mainMenu?.addEventListener('click', (event) => {
@@ -305,7 +304,9 @@ export class UI {
   }
 
   setDistance(km) {
-    this.scoreDisplay.textContent = formatDistance(km);
+    const value = Math.floor(Math.max(0, Number.isFinite(km) ? km : 0));
+    this.scoreDisplay.innerHTML =
+      `<span class="score-num">${value}<span class="score-unit">km</span></span>`;
   }
 
   setCoins(value, pop = false) {

@@ -340,7 +340,7 @@ export class Game {
     this.ui.setSoundMuted(muted);
   }
 
-  tryActivateEmergencyShield(targetSafeY, safeVelY = 4.5) {
+  tryActivateEmergencyShield(targetSafeY, safeVelY = 4.5, teleport = true) {
     if (this.shieldTimer > 0) return true;
     if (this.shieldUsedInRun) return false;
 
@@ -349,7 +349,7 @@ export class Game {
 
     this.shieldUsedInRun = true;
     this.shieldTimer = 1.35;
-    this.planeY = targetSafeY;
+    if (teleport) this.planeY = targetSafeY;
     this.planeVelY = safeVelY;
     this.plane.position.y = this.planeY;
     this.plane.userData.setShieldActive?.(true, this.elapsedTime);
@@ -676,7 +676,13 @@ export class Game {
           obs.gapHeight
         )
       ) {
-        if (!this.tryActivateEmergencyShield(obs.gapY, 3.8)) {
+        if (obs.broken) {
+          // ya rota por el escudo
+        } else if (this.tryActivateEmergencyShield(obs.gapY, 3.8, false)) {
+          this.obstacles.breakObstacle(obs);
+          this.sound.playCrash();
+          this.world.shake(0.3);
+        } else {
           this.triggerGameOver();
           break;
         }
