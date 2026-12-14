@@ -623,9 +623,8 @@ export class UI {
     const indicator = this.stageOffscreenIndicator;
     const viewport = this.worldMapViewport;
     if (!indicator || !viewport || this.activeView !== 'stages') return;
-    const originLevelId = (this.selectedLevelId || 1) === 1 ? 20 : this.selectedLevelId - 1;
     const marker = this.worldMap?.querySelector(
-      `[data-map-copy="1"] [data-level="${originLevelId}"]`
+      `[data-map-copy="1"] [data-level="${this.selectedLevelId || 1}"]`
     );
     if (!marker) return;
 
@@ -689,7 +688,7 @@ export class UI {
     ) * (180 / Math.PI);
     const flightAngle = Math.atan2(toY - fromY, toX - fromX) * (180 / Math.PI);
     // El SVG del avioncito apunta al este: rotate es la dirección exacta
-    const resting = `translate(-50%, calc(-50% - 27px)) rotate(${restAngle}deg)`;
+    const resting = `translate(-50%, calc(-50% - 36px)) rotate(${restAngle}deg)`;
 
     this.worldMap.appendChild(plane);
     plane.getAnimations?.().forEach((animation) => animation.cancel());
@@ -703,7 +702,7 @@ export class UI {
     plane.animate(
       [
         {
-          transform: `translate(${fromX - toX}px, ${fromY - toY}px) translate(-50%, calc(-50% - 27px)) rotate(${flightAngle}deg) scale(0.85)`,
+          transform: `translate(${fromX - toX}px, ${fromY - toY}px) translate(-50%, calc(-50% - 36px)) rotate(${flightAngle}deg) scale(0.85)`,
           opacity: 0
         },
         { opacity: 1, offset: 0.12 },
@@ -811,7 +810,8 @@ export class UI {
     }).join('');
 
     const markersForCopy = (copyIndex) => levels.map((level) => {
-      const point = getStageMapPoint(level.id);
+      // Cada punto es la ciudad de salida del nivel: Londres 1, París 2...
+      const point = this.getStageOriginPoint(level.id);
       const state = this.getStageState(level, progress, bests);
       const selected = level.id === this.selectedLevelId;
       const current = level.id === Math.min(levels.length, progress.unlocked || 1);

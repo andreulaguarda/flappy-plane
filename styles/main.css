@@ -790,7 +790,7 @@ html, body {
   opacity: 0;
   pointer-events: none;
   filter: drop-shadow(0 4px 5px rgba(15, 23, 42, 0.45));
-  transform: translate(-50%, calc(-50% - 27px));
+  transform: translate(-50%, calc(-50% - 36px));
 }
 
 .stage-route-plane svg {
@@ -1221,7 +1221,8 @@ html, body {
   font-family: 'Arial Black', 'Archivo Black', system-ui, sans-serif;
   font-size: 1.08rem;
   letter-spacing: 0.08em;
-  text-shadow: 0 3px 0 rgba(124, 45, 18, 0.92);
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(124, 45, 18, 0.55);
 }
 
 .menu-card.stages-active .menu-back-btn {
@@ -1326,7 +1327,8 @@ html, body {
   font-family: 'Arial Black', 'Archivo Black', system-ui, sans-serif;
   font-size: 1.35rem;
   letter-spacing: 0.1em;
-  text-shadow: 0 3px 0 rgba(124, 45, 18, 0.92);
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(8, 47, 73, 0.55);
 }
 
 .menu-card.hangar-active .menu-back-btn {
