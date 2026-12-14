@@ -1535,10 +1535,11 @@ html, body {
 }
 
 .hangar-attr-header {
+  /* Título y valor en dos filas: en móviles estrechos se superponían */
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
   font-size: 0.66rem;
   font-weight: 900;
@@ -1566,10 +1567,11 @@ html, body {
 }
 
 .hangar-attr-val {
-  flex: 0 0 auto;
+  padding-left: 29px;
   color: #9a3412;
   font-weight: 900;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
+  line-height: 1.1;
   white-space: nowrap;
 }
 
