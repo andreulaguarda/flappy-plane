@@ -387,58 +387,10 @@ export const COLUMN_STYLES = {
 };
 
 export function resolveObstacleStyle(level, obstacleIndex = 0) {
-  const total = Math.max(6, level?.obstacleCount || 8);
-  const clampedIndex = Math.max(0, obstacleIndex);
-  const progressRatio = clampedIndex / Math.max(1, total - 1);
-
+  // Sin mezcla: todo el nivel con las columnas de la ciudad de origen
   const originCity = level?.originLandmark || 'london';
-  const destinationCity = level?.destinationLandmark || 'paris';
-
-  if (clampedIndex < 2 || progressRatio < 0.34) {
-    return {
-      phase: 'origin',
-      bottomCity: originCity,
-      topCity: originCity,
-      role: `column:${originCity}`
-    };
-  }
-
-  if (clampedIndex >= total - 2 || progressRatio >= 0.67) {
-    return {
-      phase: 'destination',
-      bottomCity: destinationCity,
-      topCity: destinationCity,
-      role: `column:${destinationCity}`
-    };
-  }
-
-  const mixMode = clampedIndex % 4;
-  if (mixMode === 0) {
-    return {
-      phase: 'mixed',
-      bottomCity: originCity,
-      topCity: destinationCity,
-      role: `column:${originCity}+${destinationCity}`
-    };
-  }
-  if (mixMode === 1) {
-    return {
-      phase: 'mixed',
-      bottomCity: destinationCity,
-      topCity: originCity,
-      role: `column:${destinationCity}+${originCity}`
-    };
-  }
-  if (mixMode === 2) {
-    return {
-      phase: 'mixed',
-      bottomCity: destinationCity,
-      topCity: destinationCity,
-      role: `column:${destinationCity}`
-    };
-  }
   return {
-    phase: 'mixed',
+    phase: 'origin',
     bottomCity: originCity,
     topCity: originCity,
     role: `column:${originCity}`
@@ -479,12 +431,14 @@ function buildShaft(style, isBottom, yEdge, dir, shaftH, mats) {
   const rTop = style.rTop ?? rGap * 0.96;
   const radiusTop = isBottom ? rGap : rTop;
   const radiusBottom = isBottom ? rBase : rGap;
+  // El fuste se mete dentro del capitel: sin hueco flotante entre ambos
+  const overlap = style.capitalH * 0.5;
   const shaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(radiusTop, radiusBottom, shaftH, style.sides),
+    new THREE.CylinderGeometry(radiusTop, radiusBottom, shaftH + overlap, style.sides),
     mats.shaft
   );
   if (style.sides === 4) shaft.rotation.y = Math.PI / 4;
-  shaft.position.y = yEdge - dir * (style.capitalH + shaftH * 0.5);
+  shaft.position.y = yEdge - dir * (style.capitalH + shaftH * 0.5 - overlap * 0.5);
   shaft.castShadow = true;
   shaft.receiveShadow = true;
   return shaft;
@@ -1392,11 +1346,11 @@ export function createObstacleSystem(scene) {
 
   function pickGapY(level) {
     const minGapY = -3.6;
-    const maxGapY = 4.0;
+    const maxGapY = 5.2;
     const maxStep = Number.isFinite(level?.maxGapStep) ? level.maxGapStep : 4.5;
 
     if (lastGapY === null) {
-      lastGapY = THREE.MathUtils.lerp(-1.4, 1.8, Math.random());
+      lastGapY = THREE.MathUtils.lerp(-1.2, 2.6, Math.random());
       return lastGapY;
     }
 

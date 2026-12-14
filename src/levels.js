@@ -1499,7 +1499,10 @@ export function getStageForProgress(level, progressRatio = 0) {
       break;
     }
   }
-  return chosen;
+  // Sin mezcla progresiva: escenario de la ciudad de origen todo el nivel,
+  // excepto los tramos de mar, que se quedan como mar.
+  const seaSurfaces = ['sea', 'arabian_sea', 'turquoise_sea'];
+  return seaSurfaces.includes(chosen.surface) ? chosen : stages[0];
 }
 
 // Ciclo Día (0% - 45%) / Atardecer (45% - 82%) / Noche clara y breve (82% - 100%)

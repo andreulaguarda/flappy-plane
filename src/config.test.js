@@ -91,7 +91,7 @@ describe('LEVELS (Campaña La Vuelta al Mundo en 20 niveles)', () => {
     }
   });
 
-  it('todos los obstáculos son columnas temáticas fijas: origen -> mezcla en mitad -> destino', () => {
+  it('todos los obstáculos son columnas de la ciudad de origen, sin mezcla', () => {
     const scene = new THREE.Scene();
     const obstacleSystem = createObstacleSystem(scene);
 
@@ -109,17 +109,10 @@ describe('LEVELS (Campaña La Vuelta al Mundo en 20 niveles)', () => {
 
       const midIndex = Math.floor(level.obstacleCount * 0.5);
       const midStyle = resolveObstacleStyle(level, midIndex);
-      expect(midStyle.phase).toBe('mixed');
-      expect([level.originLandmark, level.destinationLandmark]).toContain(midStyle.bottomCity);
-      expect([level.originLandmark, level.destinationLandmark]).toContain(midStyle.topCity);
+      expect(midStyle).toEqual(startStyle);
 
       const endStyle = resolveObstacleStyle(level, level.obstacleCount - 1);
-      expect(endStyle).toEqual({
-        phase: 'destination',
-        bottomCity: level.destinationLandmark,
-        topCity: level.destinationLandmark,
-        role: `column:${level.destinationLandmark}`
-      });
+      expect(endStyle).toEqual(startStyle);
 
       const obsStart = obstacleSystem.spawn(10, level, 0);
       const obsMid = obstacleSystem.spawn(20, level, midIndex);
@@ -218,12 +211,12 @@ describe('PLANES (Catálogo de 6 avionetas con físicas unificadas y atributos f
 });
 
 describe('getStageForProgress', () => {
-  it('selecciona la etapa correspondiente según el porcentaje de kilómetros recorridos', () => {
+  it('mantiene la ambientación de origen, salvo los tramos de mar', () => {
     const level1 = getLevel(1);
     expect(getStageForProgress(level1, 0).id).toBe('london_departure_countryside');
     expect(getStageForProgress(level1, 0.45).id).toBe('english_channel');
-    expect(getStageForProgress(level1, 0.65).id).toBe('french_countryside');
-    expect(getStageForProgress(level1, 0.95).id).toBe('paris_entry');
+    expect(getStageForProgress(level1, 0.65).id).toBe('london_departure_countryside');
+    expect(getStageForProgress(level1, 0.95).id).toBe('london_departure_countryside');
   });
 });
 

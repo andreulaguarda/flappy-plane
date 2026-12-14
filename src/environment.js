@@ -37,7 +37,7 @@ export function createEnvironment(scene) {
 
   const sunMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
   const sunMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(5.5, 1), sunMat);
-  sunMesh.position.set(18, 13, -52);
+  sunMesh.position.set(18, 17, -52);
   envGroup.add(sunMesh);
 
   // Estrellas 3D para la fase nocturna del ciclo día/atardecer/noche
@@ -196,7 +196,7 @@ export function createEnvironment(scene) {
   let currentLevel = LEVELS[0];
   let currentStage = getStageForProgress(currentLevel, 0);
   let waveTime = 0;
-  let targetSunY = 13;
+  let targetSunY = 17;
   let targetStarOpacity = 0;
 
   // Geometrías de estratos de TIERRA
@@ -812,19 +812,19 @@ export function createEnvironment(scene) {
       const sunsetBlend = THREE.MathUtils.smoothstep(p, 0.36, 0.48);
       targetSunColor.setHex(0xfde047).lerp(new THREE.Color(0xf97316), sunsetBlend);
       targetCloudColor.setHex(0xffffff).lerp(new THREE.Color(0xfed7aa), sunsetBlend);
-      targetSunY = THREE.MathUtils.lerp(13.2, 8.0, sunsetBlend);
+      targetSunY = THREE.MathUtils.lerp(17.2, 11.0, sunsetBlend);
       targetStarOpacity = 0;
     } else if (p < 0.82) {
       const toNight = THREE.MathUtils.smoothstep(p, 0.74, 0.86);
       targetSunColor.setHex(0xf97316).lerp(new THREE.Color(0xf8fafc), toNight);
       targetCloudColor.setHex(0xfed7aa).lerp(new THREE.Color(0xcbd5e1), toNight);
-      targetSunY = THREE.MathUtils.lerp(8.0, 12.6, toNight);
+      targetSunY = THREE.MathUtils.lerp(11.0, 16.6, toNight);
       targetStarOpacity = toNight * 0.78;
     } else {
       const nightBlend = THREE.MathUtils.smoothstep(p, 0.74, 0.88);
       targetSunColor.setHex(0xf97316).lerp(new THREE.Color(0xf8fafc), nightBlend);
       targetCloudColor.setHex(0xfed7aa).lerp(new THREE.Color(0xcbd5e1), nightBlend);
-      targetSunY = THREE.MathUtils.lerp(8.0, 12.6, nightBlend);
+      targetSunY = THREE.MathUtils.lerp(11.0, 16.6, nightBlend);
       targetStarOpacity = nightBlend * 0.78;
     }
 
@@ -868,11 +868,11 @@ export function createEnvironment(scene) {
     return cGroup;
   }
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 14; i++) {
     const c = createCloud();
     c.position.set(
       -35 + i * 8 + Math.random() * 4,
-      2 + Math.random() * 9,
+      4 + Math.random() * 11,
       -8 - Math.random() * 22
     );
     const scale = 0.7 + Math.random() * 0.9;
@@ -967,7 +967,7 @@ export function createEnvironment(scene) {
       c.position.x -= activeScroll * c.userData.speedFactor * dt;
       if (c.position.x < -45) {
         c.position.x = 48 + Math.random() * 10;
-        c.position.y = 1.5 + Math.random() * 9;
+        c.position.y = 4 + Math.random() * 11;
       }
     }
   }

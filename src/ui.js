@@ -732,7 +732,7 @@ export class UI {
   selectStage(levelId, { scroll = true, notify = true } = {}) {
     if (!this.lastMenuData) return;
     const maxLevel = this.lastMenuData.levels.length;
-    const nextLevelId = Math.max(1, Math.min(maxLevel, levelId));
+    const nextLevelId = ((levelId - 1) % maxLevel + maxLevel) % maxLevel + 1;
     const changed = nextLevelId !== this.selectedLevelId;
     const previousLevelId = this.selectedLevelId || nextLevelId;
     this.selectedLevelId = nextLevelId;
@@ -941,7 +941,7 @@ export class UI {
 
     this.stageDetail.innerHTML = `
       <div class="stage-detail-main">
-        <button type="button" class="stage-nav-btn" data-stage-action="prev" aria-label="${t('previousStage')}" ${level.id <= 1 ? 'disabled' : ''}>‹</button>
+        <button type="button" class="stage-nav-btn" data-stage-action="prev" aria-label="${t('previousStage')}">‹</button>
         <div class="stage-detail-copy">
           <div class="stage-detail-kicker">
             <span>${t('levelBadge', { level: level.id, name: '' }).replace(/·\s*$/, '').trim()}</span>
@@ -954,7 +954,7 @@ export class UI {
             <div class="stage-progress-fill" style="width:${Math.round(state.progressRatio * 100)}%"></div>
           </div>` : ''}
         </div>
-        <button type="button" class="stage-nav-btn" data-stage-action="next" aria-label="${t('nextStage')}" ${level.id >= levels.length ? 'disabled' : ''}>›</button>
+        <button type="button" class="stage-nav-btn" data-stage-action="next" aria-label="${t('nextStage')}">›</button>
       </div>
       <button type="button" class="btn-primary stage-takeoff-btn" data-stage-action="start" ${state.unlocked ? '' : 'disabled'}>
         ${state.unlocked ? `▶ ${t('takeOff')}` : `🔒 ${t('stageLocked')}`}
@@ -1003,7 +1003,7 @@ export class UI {
     });
     this.goDistanceEl.textContent = formatDistance(distance);
     this.goBestEl.textContent = formatDistance(best);
-    this.goCoinsEl.textContent = `+${coins}`;
+    this.goCoinsEl.textContent = `🪙 +${coins}`;
     this.goMedalIconEl.textContent = medal.icon;
     this.goMedalTextEl.textContent = medal.text;
 
@@ -1026,7 +1026,7 @@ export class UI {
     );
     this.completeDistanceEl.textContent = formatDistance(distance);
     this.completeBestEl.textContent = formatDistance(best);
-    this.completeCoinsEl.textContent = `+${coins}`;
+    this.completeCoinsEl.textContent = `🪙 +${coins}`;
     this.completeMedalIconEl.textContent = medal.icon;
     this.completeMedalTextEl.textContent = medal.text;
     this.btnNextLevel.style.display = hasNext ? '' : 'none';

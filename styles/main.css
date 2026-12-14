@@ -297,10 +297,16 @@ html, body {
   font-family: 'Arial Black', 'Archivo Black', system-ui, sans-serif;
   font-weight: 900;
   letter-spacing: 0.02em;
-  color: #f97316;
-  text-shadow: 0 3px 0 #7c2d12, 0 6px 14px rgba(124, 45, 18, 0.35);
-  transform: rotate(-1deg);
+  background: linear-gradient(180deg, #fbbf24 0%, #f97316 55%, #e11d48 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 7px 12px rgba(124, 45, 18, 0.35));
+  transform: rotate(-1.5deg);
 }
+
+.modal-card .stat-box:nth-child(odd) { transform: rotate(-1deg); }
+.modal-card .stat-box:nth-child(even) { transform: rotate(1deg); }
 
 .game-title-art {
   width: min(94vw, 580px);
