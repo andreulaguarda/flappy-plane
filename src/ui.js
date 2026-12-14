@@ -352,7 +352,7 @@ export class UI {
     const stats = getPlaneStats(plane.id);
 
     let actionBtnHtml = '';
-    let priceHtml = '';
+    let priceHtml = '<div class="plane-price" aria-hidden="true"></div>';
     if (isEquipped) {
       actionBtnHtml = `<button type="button" class="plane-action-btn equipped" disabled>${t('selectedPlaneBtn')}</button>`;
     } else if (isUnlocked) {
@@ -411,7 +411,6 @@ export class UI {
           <div class="hangar-attr-track" aria-hidden="true">
             <div class="hangar-attr-fill" style="width: ${a.pct}%;"></div>
           </div>
-          ${a.hint ? `<div class="hangar-attr-hint">${a.hint}</div>` : ''}
         </div>
       `
       )
