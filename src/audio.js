@@ -342,7 +342,7 @@ export class SoundSystem {
     [1046.5, 1318.51, 1567.98].forEach((freq, idx) => {
       this.tone({
         freq, type: 'sine',
-        time: now + idx * 0.045, duration: 0.17, volume: 0.13
+        time: now + idx * 0.045, duration: 0.17, volume: 0.065
       });
     });
   }
@@ -398,15 +398,19 @@ export class SoundSystem {
     this.noise({ time: now, duration: 0.25, volume: 0.06, filterType: 'highpass', from: 2400, to: 4200 });
   }
 
-  // Columna rota por el escudo: crujido de escombros.
+  // Columna rota por el escudo: estallido brillante de escombros con el
+  // brillo cristalino del escudo. Nada del golpe sordo grave del choque:
+  // ni ruido de baja frecuencia ni tono descendente.
   playShieldBreak() {
     if (!this.ready()) return;
     const now = this.ctx.currentTime;
-    this.noise({ time: now, duration: 0.4, volume: 0.26, from: 1600, to: 180 });
-    this.noise({ time: now + 0.05, duration: 0.3, volume: 0.14, filterType: 'bandpass', from: 900, to: 300 });
-    this.tone({
-      freq: 220, slideTo: 65, type: 'triangle',
-      time: now, duration: 0.32, volume: 0.16
+    this.noise({ time: now, duration: 0.28, volume: 0.16, filterType: 'highpass', from: 1800, to: 3600 });
+    this.noise({ time: now + 0.04, duration: 0.22, volume: 0.1, filterType: 'bandpass', from: 2400, to: 3800 });
+    [1567.98, 2093, 2637, 3135.96].forEach((freq, i) => {
+      this.tone({
+        freq, type: 'sine',
+        time: now + i * 0.05, duration: 0.3, volume: 0.09
+      });
     });
   }
 

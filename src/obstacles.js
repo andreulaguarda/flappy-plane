@@ -1381,6 +1381,10 @@ export function createObstacleSystem(scene) {
       bottomCity: resolved.bottomCity,
       topCity: resolved.topCity,
       mesh: root,
+      topMesh: topCol,
+      bottomMesh: bottomCol,
+      brokenTop: false,
+      brokenBottom: false,
       ringMesh: null,
       boltMesh: null,
       baseGapY: gapY,
@@ -1414,16 +1418,22 @@ export function createObstacleSystem(scene) {
     }
   }
 
-  // El escudo rompe la columna: trozos que salen despedidos y caen
-  function breakObstacle(obs) {
-    if (!obs || obs.broken) return;
-    obs.broken = true;
-    const style = COLUMN_STYLES[obs.bottomCity] || COLUMN_STYLES.london;
+  // El escudo rompe solo la mitad chocada ('top' o 'bottom'): escombros
+  // solo de esa mitad y la otra queda en pie y sólida.
+  function breakObstacle(obs, side = 'bottom') {
+    if (!obs) return;
+    const top = side === 'top';
+    if (top ? obs.brokenTop : obs.brokenBottom) return;
+    if (top) obs.brokenTop = true;
+    else obs.brokenBottom = true;
+    obs.broken = obs.brokenTop && obs.brokenBottom;
+
+    const style =
+      COLUMN_STYLES[top ? obs.topCity : obs.bottomCity] || COLUMN_STYLES.london;
     const colors = [style.shaftHex, style.capHex, style.secondaryHex, style.accentHex];
     const gapTop = obs.gapY + obs.gapHeight * 0.5;
     const gapBottom = obs.gapY - obs.gapHeight * 0.5;
-    for (let i = 0; i < 18; i++) {
-      const top = i % 2 === 0;
+    for (let i = 0; i < 14; i++) {
       const size = 0.35 + Math.random() * 0.75;
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(size, size * (0.7 + Math.random() * 0.8), size),
@@ -1445,7 +1455,8 @@ export function createObstacleSystem(scene) {
         spin: { x: (Math.random() - 0.5) * 9, z: (Math.random() - 0.5) * 9 }
       });
     }
-    obs.mesh.visible = false;
+    const halfMesh = top ? obs.topMesh : obs.bottomMesh;
+    if (halfMesh) halfMesh.visible = false;
   }
 
   function cleanup() {

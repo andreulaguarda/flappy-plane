@@ -2,6 +2,18 @@ import { MAX_LEVEL_DURATION_SEC, MAX_LEVEL_KM } from './distance.js';
 
 const SPAWN_INTERVAL_DIST = 11.2;
 
+// Superficies de agua: única fuente compartida por el escenario
+// (environment.js) y por la excepción de mar de getStageForProgress.
+export const WATER_SURFACES = new Set([
+  'sea',
+  'mediterranean',
+  'arabian_sea',
+  'turquoise_sea',
+  'deep_pacific',
+  'sunset_ocean',
+  'north_atlantic'
+]);
+
 const RAW_LEVELS = [
   {
     id: 1,
@@ -1501,8 +1513,7 @@ export function getStageForProgress(level, progressRatio = 0) {
   }
   // Sin mezcla progresiva: escenario de la ciudad de origen todo el nivel,
   // excepto los tramos de mar, que se quedan como mar.
-  const seaSurfaces = ['sea', 'arabian_sea', 'turquoise_sea'];
-  return seaSurfaces.includes(chosen.surface) ? chosen : stages[0];
+  return WATER_SURFACES.has(chosen.surface) ? chosen : stages[0];
 }
 
 // Ciclo Día (0% - 45%) / Atardecer (45% - 82%) / Noche clara y breve (82% - 100%)

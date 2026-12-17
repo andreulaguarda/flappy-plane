@@ -26,3 +26,33 @@ export function hitsCoin(planeX, planeY, planeRadius, coinX, coinY, coinRadius) 
   const reach = planeRadius * 0.85 + coinRadius;
   return dx * dx + dy * dy <= reach * reach;
 }
+
+// Qué mitad de la columna se ha tocado: 'top', 'bottom' o null.
+// Las mitades ya rotas por el escudo no colisionan; la intacta sigue sólida.
+export function gapCollisionSide(
+  planeX,
+  planeY,
+  radius,
+  obstacleX,
+  halfWidth,
+  gapY,
+  gapHeight,
+  broken = {}
+) {
+  const dx = Math.abs(planeX - obstacleX);
+  if (dx >= halfWidth + radius * 0.85) return null;
+
+  const topLimit = gapY + gapHeight * 0.5;
+  const botLimit = gapY - gapHeight * 0.5;
+  const topPenetration = planeY + radius * 0.82 - topLimit;
+  const bottomPenetration = botLimit - (planeY - radius * 0.82);
+  const hitsTop = !broken.top && topPenetration > 0;
+  const hitsBottom = !broken.bottom && bottomPenetration > 0;
+
+  if (hitsTop && hitsBottom) {
+    return topPenetration >= bottomPenetration ? 'top' : 'bottom';
+  }
+  if (hitsTop) return 'top';
+  if (hitsBottom) return 'bottom';
+  return null;
+}

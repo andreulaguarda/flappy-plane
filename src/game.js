@@ -10,7 +10,7 @@ import {
   speedForProgress,
   isLastLevel
 } from './config.js';
-import { hitsGap, hitsFloor, hitsCeiling, passedObstacle } from './collision.js';
+import { gapCollisionSide, hitsFloor, hitsCeiling, passedObstacle } from './collision.js';
 import { bindInput } from './input.js';
 import { getMedalInfo } from './ui.js';
 import { formatDistance, levelDistanceKm } from './distance.js';
@@ -807,21 +807,19 @@ export class Game {
     for (let i = 0; i < this.obstacles.obstacles.length; i++) {
       const obs = this.obstacles.obstacles[i];
 
-      if (
-        hitsGap(
-          planeX,
-          this.planeY,
-          planeRadius,
-          obs.mesh.position.x,
-          obs.halfWidth,
-          obs.gapY,
-          obs.gapHeight
-        )
-      ) {
-        if (obs.broken) {
-          // ya rota por el escudo
-        } else if (this.tryActivateEmergencyShield(obs.gapY, 3.8, false)) {
-          this.obstacles.breakObstacle(obs);
+      const hitSide = gapCollisionSide(
+        planeX,
+        this.planeY,
+        planeRadius,
+        obs.mesh.position.x,
+        obs.halfWidth,
+        obs.gapY,
+        obs.gapHeight,
+        { top: obs.brokenTop, bottom: obs.brokenBottom }
+      );
+      if (hitSide) {
+        if (this.tryActivateEmergencyShield(obs.gapY, 3.8, false)) {
+          this.obstacles.breakObstacle(obs, hitSide);
           this.sound.playShieldBreak();
           this.world.shake(0.3);
         } else {

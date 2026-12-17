@@ -15,8 +15,10 @@ import {
   loadHangar,
   saveHangar,
   selectPlane,
-  unlockPlane
+  unlockPlane,
+  firstUnbeatenLevelId
 } from './progress.js';
+import { LEVELS } from './levels.js';
 
 function createStorage(entries = {}) {
   return {
@@ -145,5 +147,36 @@ describe('hangar de avionetas', () => {
     const loaded = loadHangar(storage);
     expect(loaded.selectedPlane).toBe('baron_vintage');
     expect(loaded.unlockedPlanes).toContain('baron_vintage');
+  });
+});
+
+describe('firstUnbeatenLevelId', () => {
+  const bestsFor = (ids) =>
+    Object.fromEntries(ids.map((id) => [id, LEVELS[id - 1].distanceKm]));
+
+  it('sin progreso elige el nivel 1', () => {
+    expect(firstUnbeatenLevelId(LEVELS, { unlocked: 1 }, {})).toBe(1);
+  });
+
+  it('elige el primero disponible sin superar', () => {
+    expect(
+      firstUnbeatenLevelId(LEVELS, { unlocked: 4 }, bestsFor([1, 2, 3]))
+    ).toBe(4);
+  });
+
+  it('con todos los niveles abiertos ignora el desbloqueo progresivo', () => {
+    expect(
+      firstUnbeatenLevelId(LEVELS, { unlocked: 1 }, bestsFor([1, 2, 3]), true)
+    ).toBe(4);
+  });
+
+  it('una marca parcial no cuenta como superado', () => {
+    const bests = { ...bestsFor([1]), 2: 100 };
+    expect(firstUnbeatenLevelId(LEVELS, { unlocked: 2 }, bests)).toBe(2);
+  });
+
+  it('con los 20 superados elige el 20', () => {
+    const all = bestsFor(LEVELS.map((level) => level.id));
+    expect(firstUnbeatenLevelId(LEVELS, { unlocked: 20 }, all)).toBe(20);
   });
 });

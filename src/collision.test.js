@@ -4,7 +4,8 @@ import {
   hitsFloor,
   hitsCeiling,
   passedObstacle,
-  hitsCoin
+  hitsCoin,
+  gapCollisionSide
 } from './collision.js';
 
 describe('hitsGap', () => {
@@ -84,5 +85,25 @@ describe('hitsCoin', () => {
 
   it('no la recoge si está demasiado lejos', () => {
     expect(hitsCoin(2, 0, radius, 0, 0, coinRadius)).toBe(false);
+  });
+});
+
+describe('gapCollisionSide', () => {
+  const args = [0, 0.5, 0, 1, 0, 4]; // planeX, radius, obstacleX, halfWidth, gapY, gapHeight
+  const side = (planeY, broken) =>
+    gapCollisionSide(args[0], planeY, args[1], args[2], args[3], args[4], args[5], broken);
+
+  it('dice qué mitad se ha tocado', () => {
+    expect(side(3)).toBe('top');
+    expect(side(-3)).toBe('bottom');
+    expect(side(0)).toBeNull();
+  });
+
+  it('la mitad rota no colisiona y la intacta sigue sólida', () => {
+    expect(side(3, { top: true })).toBeNull();
+    expect(side(-3, { top: true })).toBe('bottom');
+    expect(side(-3, { bottom: true })).toBeNull();
+    expect(side(3, { bottom: true })).toBe('top');
+    expect(side(3, { top: true, bottom: true })).toBeNull();
   });
 });

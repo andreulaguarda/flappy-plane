@@ -7,6 +7,7 @@ import {
   KM_PER_SECOND,
   getLevel,
   getStageForProgress,
+  WATER_SURFACES,
   getTimeOfDayPhase,
   speedForLevel,
   speedForProgress,
@@ -22,16 +23,6 @@ import {
 } from './obstacles.js';
 import { PLANES, getPlaneStats } from './planes.js';
 import { createPlane } from './plane.js';
-
-const WATER_SURFACES = new Set([
-  'sea',
-  'mediterranean',
-  'arabian_sea',
-  'turquoise_sea',
-  'deep_pacific',
-  'sunset_ocean',
-  'north_atlantic'
-]);
 
 describe('LEVELS (Campaña La Vuelta al Mundo en 20 niveles)', () => {
   it('tiene veinte niveles', () => {
@@ -217,6 +208,26 @@ describe('getStageForProgress', () => {
     expect(getStageForProgress(level1, 0.45).id).toBe('english_channel');
     expect(getStageForProgress(level1, 0.65).id).toBe('london_departure_countryside');
     expect(getStageForProgress(level1, 0.95).id).toBe('london_departure_countryside');
+  });
+
+  it('reconoce todas las superficies de agua como mar, no como tierra de origen', () => {
+    for (const surface of WATER_SURFACES) {
+      const level = {
+        stages: [
+          { id: 'origen', at: 0, surface: 'countryside' },
+          { id: 'mar', at: 0.4, surface },
+          { id: 'destino', at: 0.9, surface: 'urban' }
+        ]
+      };
+      expect(getStageForProgress(level, 0.5).id).toBe('mar');
+      expect(getStageForProgress(level, 0.95).id).toBe('origen');
+    }
+  });
+
+  it('en el nivel 12 el Pacífico se ve como mar, no como costa de Tokio', () => {
+    const level12 = getLevel(12);
+    const mid = getStageForProgress(level12, 0.5);
+    expect(WATER_SURFACES.has(mid.surface)).toBe(true);
   });
 });
 

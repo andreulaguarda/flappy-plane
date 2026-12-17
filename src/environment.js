@@ -1,17 +1,7 @@
 import * as THREE from 'three';
-import { CONFIG, LEVELS, getStageForProgress } from './config.js';
+import { CONFIG, LEVELS, WATER_SURFACES, getStageForProgress } from './config.js';
 import { createLandmark } from './landmarks.js';
 import { createStageProp } from './stageProps.js';
-
-const WATER_SURFACES = new Set([
-  'sea',
-  'mediterranean',
-  'arabian_sea',
-  'turquoise_sea',
-  'deep_pacific',
-  'sunset_ocean',
-  'north_atlantic'
-]);
 
 const WATER_PROP_TYPES = new Set([
   'ships',

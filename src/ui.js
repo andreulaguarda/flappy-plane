@@ -1,6 +1,7 @@
 import { t } from './strings.js';
 import { formatDistance, levelDistanceKm } from './distance.js';
 import { campaignScore, formatKm } from './leaderboard.js';
+import { firstUnbeatenLevelId } from './progress.js';
 import { UNLOCK_ALL_LEVELS } from './config.js';
 import {
   PLANES,
@@ -140,6 +141,17 @@ export class UI {
       const button = event.target.closest('[data-menu-view]');
       if (!button) return;
       event.stopPropagation();
+      if (button.dataset.menuView === 'stages' && this.lastMenuData) {
+        // PLAY abre el mapa en el primer nivel disponible sin superar.
+        const { levels, progress, bests } = this.lastMenuData;
+        this.selectedLevelId = firstUnbeatenLevelId(
+          levels,
+          progress,
+          bests,
+          UNLOCK_ALL_LEVELS
+        );
+        this.renderStageMap(this.lastMenuData);
+      }
       this.setView(button.dataset.menuView);
     });
 
@@ -436,7 +448,7 @@ export class UI {
         pct: clampPct((stats.magnetRadius / 6.2) * 100)
       },
       {
-        icon: '🪙',
+        iconHtml: '<span class="hangar-attr-icon hangar-attr-icon-coin" aria-hidden="true"><span class="coin-icon"></span></span>',
         label: t('statMultiplier'),
         value: `${stats.coinMultiplier}x`,
         pct: clampPct(((stats.coinMultiplier - 1) / 3) * 100)
@@ -454,7 +466,7 @@ export class UI {
         (a) => `
         <div class="hangar-attr-card" ${a.hint ? `title="${a.hint}"` : ''}>
           <div class="hangar-attr-header">
-            <span class="hangar-attr-name"><span class="hangar-attr-icon" aria-hidden="true">${a.icon}</span>${a.label}</span>
+            <span class="hangar-attr-name">${a.iconHtml || `<span class="hangar-attr-icon" aria-hidden="true">${a.icon}</span>`}${a.label}</span>
             <span class="hangar-attr-val">${a.value}</span>
           </div>
           <div class="hangar-attr-track" aria-hidden="true">
@@ -813,7 +825,7 @@ export class UI {
   renderStageMap({ levels, progress, bests }) {
     if (!this.worldMap || !this.stageDetail) return;
     if (!this.selectedLevelId) {
-      this.selectedLevelId = Math.max(1, Math.min(levels.length, progress.unlocked || 1));
+      this.selectedLevelId = firstUnbeatenLevelId(levels, progress, bests, UNLOCK_ALL_LEVELS);
     }
 
     const gridLines = [
@@ -1016,7 +1028,7 @@ export class UI {
       this.previewPlaneId = hangar.selectedPlane;
     }
     if (!this.selectedLevelId) {
-      this.selectedLevelId = Math.max(1, Math.min(levels.length, progress.unlocked || 1));
+      this.selectedLevelId = firstUnbeatenLevelId(levels, progress, bests, UNLOCK_ALL_LEVELS);
     }
 
     this.renderStageMap({ levels, progress, bests });
@@ -1079,7 +1091,7 @@ export class UI {
     });
     this.goDistanceEl.textContent = formatDistance(distance);
     this.goBestEl.textContent = formatDistance(best);
-    this.goCoinsEl.textContent = `🪙 +${coins}`;
+    this.goCoinsEl.innerHTML = `<span class="coin-icon coin-icon-lg" aria-hidden="true"></span>+${coins}`;
     this.goMedalIconEl.textContent = medal.icon;
     this.goMedalTextEl.textContent = medal.text;
 
@@ -1102,7 +1114,7 @@ export class UI {
     );
     this.completeDistanceEl.textContent = formatDistance(distance);
     this.completeBestEl.textContent = formatDistance(best);
-    this.completeCoinsEl.textContent = `🪙 +${coins}`;
+    this.completeCoinsEl.innerHTML = `<span class="coin-icon coin-icon-lg" aria-hidden="true"></span>+${coins}`;
     this.completeMedalIconEl.textContent = medal.icon;
     this.completeMedalTextEl.textContent = medal.text;
     this.btnNextLevel.style.display = hasNext ? '' : 'none';

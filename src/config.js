@@ -1,4 +1,4 @@
-import { LEVELS, getStageForProgress, getTimeOfDayPhase } from './levels.js';
+import { LEVELS, WATER_SURFACES, getStageForProgress, getTimeOfDayPhase } from './levels.js';
 import {
   MAX_LEVEL_DURATION_SEC,
   MAX_LEVEL_KM,
@@ -8,6 +8,7 @@ import {
 
 export {
   LEVELS,
+  WATER_SURFACES,
   getStageForProgress,
   getTimeOfDayPhase,
   MAX_LEVEL_DURATION_SEC,

@@ -9,6 +9,7 @@ import {
   DEFAULT_PLANE_ID,
   getPlaneConfig
 } from './planes.js';
+import { levelDistanceKm } from './distance.js';
 
 export function normalizeProgress(data, maxLevel) {
   const unlocked = Number.isFinite(data?.unlocked) ? Math.floor(data.unlocked) : 1;
@@ -157,4 +158,22 @@ export function unlockPlane(hangar, wallet, planeId) {
     hangar: nextHangar,
     wallet: safeWallet - plane.unlockCost
   };
+}
+
+// Primer nivel disponible que aún no se ha superado: es el que PLAY
+// deja seleccionado al abrir el mapa. Si están todos superados, el último.
+export function firstUnbeatenLevelId(levels, progress, bests, unlockAll = false) {
+  const sorted = [...(levels || [])].sort((a, b) => a.id - b.id);
+  if (sorted.length === 0) return 1;
+  const unlockedUpTo = normalizeProgress(progress, sorted.length).unlocked;
+  const safeBests = normalizeBests(bests);
+  const isCompleted = (level) => (safeBests[level.id] || 0) >= levelDistanceKm(level);
+  const isAvailable = (level) => unlockAll || level.id <= unlockedUpTo;
+
+  const first = sorted.find((level) => isAvailable(level) && !isCompleted(level));
+  if (first) return first.id;
+  if (sorted.every(isCompleted)) return sorted[sorted.length - 1].id;
+  // Datos inconsistentes (sin superar pero bloqueado): el disponible más alto.
+  const available = sorted.filter(isAvailable);
+  return available.length ? available[available.length - 1].id : sorted[0].id;
 }
