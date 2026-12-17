@@ -155,9 +155,10 @@ export class Game {
   applyPlaneVisuals(planeId = this.hangar.selectedPlane) {
     const stats = this.computeActivePlaneStats(planeId);
     this.plane.userData.setModel?.(planeId);
-    // En pantallas bajas el escaparate es más corto (hueco del banner):
-    // el avión se escala en proporción para que no lo tape la placa.
-    const hangarFit = Math.max(0.68, Math.min(1, window.innerHeight / 844));
+    // El escaparate absorbe el alto disponible sobre el banner: en
+    // pantallas bajas el avión se encoge para que no lo tape la placa
+    // y en móviles altos crece un poco para aprovechar el aire extra.
+    const hangarFit = Math.max(0.68, Math.min(1.12, window.innerHeight / 844));
     this.plane.scale.setScalar(
       this.hangarViewActive ? stats.displayScale * hangarFit : stats.sizeMultiplier
     );

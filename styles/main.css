@@ -1406,14 +1406,24 @@ html, body {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background: linear-gradient(180deg, rgba(69, 26, 3, 0.18), transparent 34%, transparent 72%, rgba(69, 26, 3, 0.34));
+  /* El hangar ocupa todo el alto útil sobre la franja del banner:
+     nada de conjunto apretado arriba con hueco muerto abajo. */
+  align-items: stretch;
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(var(--ad-banner-height) + 14px + env(safe-area-inset-bottom));
 }
 
 .menu-card.hangar-active {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   max-width: 470px;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  padding: calc(14px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+  padding: 0;
 }
 
 .menu-card.hangar-active .game-title,
@@ -1424,8 +1434,8 @@ html, body {
 
 .menu-card.hangar-active .wallet-chip {
   position: absolute;
-  top: calc(14px + env(safe-area-inset-top));
-  right: 16px;
+  top: 0;
+  right: 0;
   z-index: 12;
   margin: 0;
   background: rgba(69, 26, 3, 0.78);
@@ -1464,8 +1474,8 @@ html, body {
 
 .menu-card.hangar-active .menu-back-btn {
   position: absolute;
-  top: calc(66px + env(safe-area-inset-top));
-  right: 16px;
+  top: 52px;
+  right: 0;
   z-index: 12;
   border: 3px solid #7c2d12;
   background: linear-gradient(180deg, #fb7185, #e11d48);
@@ -1482,14 +1492,20 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 6px 0 2px;
+  margin: 6px 0 0;
   text-align: left;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /* Escaparate del avión sobre la plataforma del hangar */
 .hangar-showcase-stage {
   position: relative;
-  height: clamp(196px, 30dvh, 330px);
+  /* El escaparate absorbe el alto sobrante: en móviles altos el avión
+     gana aire y la tarjeta baja hasta cerca de la franja del banner. */
+  flex: 6 1 auto;
+  min-height: 180px;
+  max-height: min(440px, 46dvh);
   border-radius: 24px;
   border: 3px solid rgba(124, 45, 18, 0.72);
   background: radial-gradient(ellipse at center, transparent 42%, rgba(69, 26, 3, 0.34) 100%);
@@ -1560,6 +1576,10 @@ html, body {
 }
 
 .plane-detail-card {
+  /* Comparte el alto sobrante con el escaparate: las cajitas de
+     habilidades se estiran en vez de dejar hueco muerto abajo. */
+  flex: 1 1 auto;
+  min-height: 0;
   background: linear-gradient(180deg, rgba(255, 251, 235, 0.97), rgba(254, 243, 199, 0.96));
   border: 3px solid #7c2d12;
   border-radius: 22px;
@@ -1628,6 +1648,8 @@ html, body {
 }
 
 .hangar-attrs-grid {
+  flex: 1 1 auto;
+  min-height: 0;
   /* Un poco más de aire sobre las cajitas... */
   margin-top: 2px;
   display: grid;
@@ -1645,6 +1667,7 @@ html, body {
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 4px;
 }
 
@@ -1708,7 +1731,9 @@ html, body {
 .plane-price {
   /* ...y las cajitas más cerca del botón, sin perder el hueco fijo */
   margin: -2px 0 -6px;
-  min-height: 1.2em;
+  /* Alto fijo exacto: con texto o sin él, nada se recoloca 2px */
+  height: 18px;
+  line-height: 18px;
   text-align: center;
   font-size: 0.78rem;
   font-weight: 900;
@@ -1779,14 +1804,14 @@ html, body {
   .overlay-screen.hangar-mode {
     padding-top: 8px;
   }
-  .menu-card.hangar-active {
+  .overlay-screen.hangar-mode {
     padding-top: calc(8px + env(safe-area-inset-top));
   }
   .hangar-panel {
     gap: 6px;
   }
   .hangar-showcase-stage {
-    height: clamp(148px, 25.5dvh, 196px);
+    min-height: 140px;
     padding: 8px;
   }
   .hangar-dot {
@@ -1800,5 +1825,45 @@ html, body {
   }
   .plane-action-btn {
     padding: 10px 12px;
+  }
+}
+
+/* Pantallas altas: la tarjeta crece un poco en tipografía e iconos
+   para acompañar al escaparate más alto sin cajitas vacías. */
+@media (min-height: 860px) {
+  .hangar-dot {
+    width: 46px;
+    height: 46px;
+    font-size: 0.95rem;
+  }
+  .plane-detail-card {
+    padding: 14px 15px;
+    gap: 10px;
+  }
+  .plane-detail-desc {
+    font-size: 0.92rem;
+  }
+  .hangar-attr-card {
+    padding: 9px 11px;
+  }
+  .hangar-attr-header {
+    font-size: 0.76rem;
+  }
+  .hangar-attr-icon {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    font-size: 0.92rem;
+  }
+  .hangar-attr-val {
+    padding-left: 31px;
+    font-size: 0.95rem;
+  }
+  .hangar-attr-track {
+    height: 9px;
+  }
+  .plane-action-btn {
+    padding: 16px 14px;
+    font-size: 1.05rem;
   }
 }
