@@ -133,6 +133,11 @@ export class Game {
 
     bindInput(this);
 
+    // El audio solo puede arrancar tras un gesto: al primero, música.
+    const unlockAudio = () => this.sound.unlock();
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+
     window.addEventListener('resize', () => {
       if (this.hangarViewActive) {
         this.world.setHangarView?.(true, this.ui.getHangarStageCenterY());
@@ -150,8 +155,11 @@ export class Game {
   applyPlaneVisuals(planeId = this.hangar.selectedPlane) {
     const stats = this.computeActivePlaneStats(planeId);
     this.plane.userData.setModel?.(planeId);
+    // En pantallas bajas el escaparate es más corto (hueco del banner):
+    // el avión se escala en proporción para que no lo tape la placa.
+    const hangarFit = Math.max(0.68, Math.min(1, window.innerHeight / 844));
     this.plane.scale.setScalar(
-      this.hangarViewActive ? stats.displayScale : stats.sizeMultiplier
+      this.hangarViewActive ? stats.displayScale * hangarFit : stats.sizeMultiplier
     );
     this.plane.userData.setShieldActive?.(false, this.elapsedTime);
     return stats;
@@ -180,13 +188,13 @@ export class Game {
   handleEquipOrBuyPlane(planeId) {
     if (this.hangar.unlockedPlanes.includes(planeId)) {
       this.hangar = selectPlane(this.hangar, planeId);
-      this.sound.playClick();
+      this.sound.playSelect();
     } else {
       const res = unlockPlane(this.hangar, this.wallet, planeId);
       if (!res.success) return;
       this.hangar = res.hangar;
       this.wallet = res.wallet;
-      this.sound.playCoin();
+      this.sound.playBuy();
     }
 
     this.planeStats = this.applyPlaneVisuals(this.hangar.selectedPlane);
@@ -260,7 +268,10 @@ export class Game {
   }
 
   showMenu() {
+    this.sound.stopEngine();
+    this.sound.duckMusic(false);
     this.level = getLevel(Math.min(this.progress.unlocked, LEVELS.length));
+    this.sound.playMusicForLevel(this.level.id);
     this.resetRun();
     this.state = STATE.MENU;
     this.bestScore = this.bests[this.level.id] || 0;
@@ -318,7 +329,10 @@ export class Game {
   beginTakeoff() {
     this.state = STATE.TAKEOFF;
     this.takeoffTimer = 0;
-    this.sound.playFlap();
+    this.sound.duckMusic(false);
+    this.sound.playMusicForLevel(this.level.id);
+    this.sound.playTakeoff();
+    this.sound.startEngine();
   }
 
   flap() {
@@ -333,10 +347,14 @@ export class Game {
     if (this.state === STATE.PLAYING) {
       this.state = STATE.PAUSED;
       this.ui.showPause();
+      this.sound.stopEngine();
+      this.sound.duckMusic(true);
       this.sound.playClick();
     } else if (this.state === STATE.PAUSED) {
       this.state = STATE.PLAYING;
       this.ui.hidePause();
+      this.sound.duckMusic(false);
+      this.sound.startEngine();
       this.sound.playClick();
     }
   }
@@ -360,7 +378,7 @@ export class Game {
     this.plane.position.y = this.planeY;
     this.plane.userData.setShieldActive?.(true, this.elapsedTime);
 
-    this.sound.playPhaseUp();
+    this.sound.playShield();
     this.world.shake(0.18);
     this.particles.spawnBurst(
       this.plane.position.x,
@@ -385,6 +403,8 @@ export class Game {
     this.crashScrollSpeed = this.scrollSpeed;
     this.crashStopTimer = 0;
 
+    this.sound.stopEngine();
+    this.sound.duckMusic(true);
     this.sound.playCrash();
     this.world.shake(0.42);
     this.particles.spawnBurst(
@@ -426,7 +446,9 @@ export class Game {
     saveCoins(this.wallet);
 
     this.ui.setBest(this.bestScore);
-    this.sound.playPhaseUp();
+    this.sound.stopEngine();
+    this.sound.duckMusic(true);
+    this.sound.playLevelComplete();
     this.ui.prepareLevelComplete({
       level: this.level,
       distance: this.distanceKm,
@@ -688,7 +710,7 @@ export class Game {
           // ya rota por el escudo
         } else if (this.tryActivateEmergencyShield(obs.gapY, 3.8, false)) {
           this.obstacles.breakObstacle(obs);
-          this.sound.playCrash();
+          this.sound.playShieldBreak();
           this.world.shake(0.3);
         } else {
           this.triggerGameOver();
