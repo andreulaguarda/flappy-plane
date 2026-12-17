@@ -16,7 +16,9 @@ import {
   saveHangar,
   selectPlane,
   unlockPlane,
-  firstUnbeatenLevelId
+  firstUnbeatenLevelId,
+  deriveProgress,
+  resetGameProgress
 } from './progress.js';
 import { LEVELS } from './levels.js';
 
@@ -27,7 +29,11 @@ function createStorage(entries = {}) {
     },
     setItem(key, value) {
       entries[key] = value;
-    }
+    },
+    removeItem(key) {
+      delete entries[key];
+    },
+    entries
   };
 }
 
@@ -51,8 +57,8 @@ describe('unlockNextLevel', () => {
     expect(unlockNextLevel({ unlocked: 14 }, 3, 20)).toEqual({ unlocked: 14 });
   });
 
-  it('no salta niveles si se completa uno bloqueado', () => {
-    expect(unlockNextLevel({ unlocked: 1 }, 3, 20)).toEqual({ unlocked: 1 });
+  it('completar un nivel desbloquea el siguiente aunque el guardado vaya por detrás', () => {
+    expect(unlockNextLevel({ unlocked: 1 }, 3, 20)).toEqual({ unlocked: 4 });
   });
 
   it('no pasa del último nivel (20)', () => {
@@ -178,5 +184,73 @@ describe('firstUnbeatenLevelId', () => {
   it('con los 20 superados elige el 20', () => {
     const all = bestsFor(LEVELS.map((level) => level.id));
     expect(firstUnbeatenLevelId(LEVELS, { unlocked: 20 }, all)).toBe(20);
+  });
+});
+
+describe('deriveProgress (migración desde niveles abiertos)', () => {
+  const bestsFor = (ids) =>
+    Object.fromEntries(ids.map((id) => [id, LEVELS[id - 1].distanceKm]));
+
+  it('sin datos empieza en el nivel 1', () => {
+    expect(deriveProgress(LEVELS, null, {})).toEqual({ unlocked: 1 });
+  });
+
+  it('respeta el desbloqueo guardado', () => {
+    expect(deriveProgress(LEVELS, { unlocked: 7 }, {})).toEqual({ unlocked: 7 });
+  });
+
+  it('niveles completados en orden desbloquean el siguiente', () => {
+    expect(
+      deriveProgress(LEVELS, { unlocked: 1 }, bestsFor([1, 2, 3]))
+    ).toEqual({ unlocked: 4 });
+  });
+
+  it('niveles sueltos completados en la época abierta no se pierden', () => {
+    expect(
+      deriveProgress(LEVELS, { unlocked: 1 }, bestsFor([1, 5]))
+    ).toEqual({ unlocked: 6 });
+  });
+
+  it('una marca parcial no desbloquea', () => {
+    expect(
+      deriveProgress(LEVELS, { unlocked: 2 }, { ...bestsFor([1]), 2: 100 })
+    ).toEqual({ unlocked: 2 });
+  });
+
+  it('con la vuelta completa no pasa del 20', () => {
+    const all = bestsFor(LEVELS.map((level) => level.id));
+    expect(deriveProgress(LEVELS, { unlocked: 1 }, all)).toEqual({ unlocked: 20 });
+  });
+});
+
+describe('resetGameProgress', () => {
+  it('borra progreso, récords, monedas y hangar, pero no el sonido', () => {
+    const storage = createStorage({
+      flapy_plane_progress_v1: JSON.stringify({ unlocked: 12 }),
+      flapy_plane_bests_v4: JSON.stringify({ 1: 340 }),
+      flapy_plane_coins_v1: '900',
+      flapy_plane_hangar_v2: JSON.stringify({
+        selectedPlane: 'sky_cub',
+        unlockedPlanes: ['aero_classic', 'sky_cub']
+      }),
+      flapy_plane_best_score_v1: '340',
+      flapy_plane_bests_v2: '{}',
+      flapy_plane_music_v1: 'false',
+      flapy_plane_sfx_v1: 'true'
+    });
+
+    const fresh = resetGameProgress(storage);
+
+    expect(fresh.progress).toEqual({ unlocked: 1 });
+    expect(fresh.bests).toEqual({});
+    expect(fresh.coins).toBe(0);
+    expect(fresh.hangar.selectedPlane).toBe('aero_classic');
+    expect(fresh.hangar.unlockedPlanes).toEqual(['aero_classic']);
+    expect(loadProgress(20, storage)).toEqual({ unlocked: 1 });
+    expect(loadBests(storage)).toEqual({});
+    expect(loadCoins(storage)).toBe(0);
+    expect(loadHangar(storage).selectedPlane).toBe('aero_classic');
+    expect(storage.entries.flapy_plane_music_v1).toBe('false');
+    expect(storage.entries.flapy_plane_sfx_v1).toBe('true');
   });
 });

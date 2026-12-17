@@ -2,6 +2,8 @@ import {
   STORAGE_BESTS_KEY,
   STORAGE_COINS_KEY,
   STORAGE_HANGAR_KEY,
+  STORAGE_LEGACY_BESTS_KEY,
+  STORAGE_LEGACY_BEST_KEY,
   STORAGE_PROGRESS_KEY
 } from './config.js';
 import {
@@ -31,8 +33,55 @@ export function normalizeBests(data) {
 
 export function unlockNextLevel(progress, levelId, maxLevel) {
   const current = normalizeProgress(progress, maxLevel);
-  if (levelId > current.unlocked) return current;
   return { unlocked: Math.min(maxLevel, Math.max(current.unlocked, levelId + 1)) };
+}
+
+// Progreso coherente con el desbloqueo progresivo, también para quien
+// jugó cuando todos los niveles estaban abiertos: se respeta lo guardado
+// y, si completó niveles sueltos, queda desbloqueado hasta el siguiente
+// al nivel completado más alto (sin perder récords de niveles que aún
+// queden por detrás).
+export function deriveProgress(levels, progress, bests) {
+  const sorted = [...(levels || [])].sort((a, b) => a.id - b.id);
+  const maxLevel = Math.max(1, sorted.length);
+  const stored = normalizeProgress(progress, maxLevel).unlocked;
+  const safeBests = normalizeBests(bests);
+  let highestCompleted = 0;
+  for (const level of sorted) {
+    if ((safeBests[level.id] || 0) >= levelDistanceKm(level)) {
+      highestCompleted = Math.max(highestCompleted, level.id);
+    }
+  }
+  return {
+    unlocked: Math.min(maxLevel, Math.max(stored, highestCompleted + 1, 1))
+  };
+}
+
+// Reseteo total: deja el juego como recién instalado (sin progreso,
+// récords, monedas ni aviones comprados). Las preferencias de sonido
+// no se tocan. Devuelve el estado inicial para aplicarlo en memoria.
+export function resetGameProgress(storage = globalThis.localStorage) {
+  const keys = [
+    STORAGE_PROGRESS_KEY,
+    STORAGE_BESTS_KEY,
+    STORAGE_COINS_KEY,
+    STORAGE_HANGAR_KEY,
+    STORAGE_LEGACY_BEST_KEY,
+    STORAGE_LEGACY_BESTS_KEY
+  ];
+  for (const key of keys) {
+    try {
+      storage?.removeItem(key);
+    } catch {
+      // Sin almacenamiento disponible no hay nada que borrar.
+    }
+  }
+  return {
+    progress: { unlocked: 1 },
+    bests: {},
+    coins: 0,
+    hangar: normalizeHangar(null)
+  };
 }
 
 export function updateBests(bests, levelId, score) {

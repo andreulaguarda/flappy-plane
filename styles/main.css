@@ -1168,21 +1168,6 @@ html, body {
   animation-delay: 0.07s;
 }
 
-.main-menu-btn-leaderboard {
-  width: min(292px, 82vw);
-  min-height: 60px;
-  padding: 8px 12px;
-  grid-template-columns: 40px 1fr 40px;
-  background: linear-gradient(180deg, #34d399 0%, #059669 55%, #065f46 100%);
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -6px 0 rgba(6, 78, 59, 0.42),
-    0 7px 0 #7c2d12,
-    0 18px 30px rgba(15, 23, 42, 0.4);
-  transform: rotate(-1deg);
-  animation-delay: 0.14s;
-}
-
 .main-menu-btn:hover {
   filter: brightness(1.07) saturate(1.05);
   transform: rotate(0deg) translateY(-3px) scale(1.02);
@@ -1249,25 +1234,202 @@ html, body {
   font-size: clamp(1.35rem, 6vw, 1.75rem);
 }
 
-/* LEADERBOARD es una palabra larga: icono y letra algo menores que HANGAR
-   para que quepa sin salirse en pantallas de 320px */
-.main-menu-btn-leaderboard .main-menu-icon {
-  width: 38px;
-  height: 38px;
-  justify-self: center;
-  color: #92400e;
-  background: linear-gradient(180deg, #fff7cc, #fde047);
+
+/* Fila de iconos bajo HANGAR: copa (leaderboard) y engranaje
+   (settings), sin texto para no subir los botones ni tapar el
+   avioncito que vuela entre el título y PLAY */
+.main-menu-icons {
+  display: flex;
+  gap: 22px;
+  animation: main-menu-btn-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.14s both;
 }
 
-.main-menu-btn-leaderboard .main-menu-icon svg {
-  width: 22px;
-  height: 22px;
+.menu-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 4px solid #7c2d12;
+  border-radius: 20px;
+  color: #ffffff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
 }
 
-.main-menu-btn-leaderboard .main-menu-label {
-  font-size: clamp(0.95rem, 4.6vw, 1.3rem);
-  letter-spacing: 0.06em;
+.menu-icon-btn svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+  filter: drop-shadow(0 2px 0 rgba(124, 45, 18, 0.55));
+}
+
+.menu-icon-btn-leaderboard {
+  background: linear-gradient(180deg, #34d399 0%, #059669 55%, #065f46 100%);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -6px 0 rgba(6, 78, 59, 0.42),
+    0 7px 0 #7c2d12,
+    0 18px 30px rgba(15, 23, 42, 0.4);
+  transform: rotate(-2deg);
+}
+
+.menu-icon-btn-settings {
+  background: linear-gradient(180deg, #c084fc 0%, #9333ea 55%, #6b21a8 100%);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -6px 0 rgba(88, 28, 135, 0.45),
+    0 7px 0 #7c2d12,
+    0 18px 30px rgba(15, 23, 42, 0.4);
+  transform: rotate(2deg);
+}
+
+.menu-icon-btn:hover {
+  filter: brightness(1.07) saturate(1.05);
+  transform: rotate(0deg) translateY(-3px) scale(1.03);
+}
+
+.menu-icon-btn:active {
+  transform: rotate(0deg) translateY(4px) scale(0.98);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 3px 0 #7c2d12,
+    0 10px 20px rgba(15, 23, 42, 0.38);
+}
+
+.menu-icon-btn:focus-visible {
+  outline: 4px solid #ffffff;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-menu-icons {
+    animation: none;
+  }
+  .menu-icon-btn {
+    transition: none;
+  }
+}
+
+/* Panel de configuración */
+.settings-title {
+  font-size: clamp(1.55rem, 7.5vw, 2.1rem);
   white-space: nowrap;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 2px solid rgba(124, 45, 18, 0.35);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.settings-row-label {
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #451a03;
+  text-align: left;
+}
+
+.settings-toggle {
+  position: relative;
+  flex: 0 0 auto;
+  width: 86px;
+  height: 42px;
+  border: 3px solid #7c2d12;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #d6d3d1, #a8a29e);
+  box-shadow: inset 0 3px 6px rgba(69, 26, 3, 0.35), 0 4px 0 #7c2d12;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+
+.settings-toggle[aria-pressed="true"] {
+  background: linear-gradient(180deg, #34d399, #059669);
+}
+
+.settings-toggle-knob {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #7c2d12;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #fef3c7);
+  transform: translateY(-50%);
+  transition: left 0.16s ease;
+}
+
+.settings-toggle[aria-pressed="true"] .settings-toggle-knob {
+  left: calc(100% - 40px);
+}
+
+.settings-toggle-state {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(124, 45, 18, 0.7);
+}
+
+.settings-toggle[aria-pressed="true"] .settings-toggle-state {
+  right: auto;
+  left: 12px;
+}
+
+.settings-toggle:focus-visible {
+  outline: 4px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.btn-danger {
+  width: 100%;
+  margin: 18px 0 12px;
+  border: 3px solid #7c2d12;
+  border-radius: 16px;
+  padding: 13px 20px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(124, 45, 18, 0.8);
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  box-shadow: 0 5px 0 #7c2d12, 0 12px 22px rgba(185, 28, 28, 0.35);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.btn-danger:hover {
+  filter: brightness(1.07);
+}
+
+.btn-danger:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #7c2d12;
+}
+
+.settings-reset-title {
+  margin: 10px 0 6px;
+  font-family: 'Arial Black', 'Archivo Black', system-ui, sans-serif;
+  font-size: 1.3rem;
+  color: #b91c1c;
+  transform: rotate(-1deg);
+}
+
+.settings-reset-text {
+  margin-bottom: 6px;
 }
 
 /* Panel de clasificación */

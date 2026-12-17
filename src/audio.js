@@ -1,4 +1,8 @@
-import { STORAGE_MUTE_KEY } from './config.js';
+import {
+  STORAGE_MUSIC_KEY,
+  STORAGE_MUTE_KEY,
+  STORAGE_SFX_KEY
+} from './config.js';
 import {
   themeForLevel,
   melodyFreqAt,
@@ -8,6 +12,25 @@ import {
   STEPS_PER_LOOP
 } from './music.js';
 
+// Preferencias de sonido: música y efectos por separado. Si aún no
+// existen (versiones anteriores con un solo mute global), ambos heredan
+// el estado de ese mute para no cambiar lo que el jugador ya tenía.
+export function loadSoundSettings(storage = globalThis.localStorage) {
+  const read = (key) => {
+    try {
+      return storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const legacyMuted = read(STORAGE_MUTE_KEY) === 'true';
+  const parse = (raw) => (raw === null ? !legacyMuted : raw !== 'false');
+  return {
+    musicEnabled: parse(read(STORAGE_MUSIC_KEY)),
+    sfxEnabled: parse(read(STORAGE_SFX_KEY))
+  };
+}
+
 // Todo el sonido del juego es sintetizado con WebAudio, sin archivos:
 // efectos (aleteo, moneda, choque, escudo, compra...), motor de hélice
 // en bucle durante el vuelo y música temática por zona (ver music.js).
@@ -16,7 +39,10 @@ export class SoundSystem {
     this.ctx = null;
     this.master = null;
     this.musicGain = null;
-    this.muted = localStorage.getItem(STORAGE_MUTE_KEY) === 'true';
+    this.sfxGain = null;
+    const settings = loadSoundSettings();
+    this.musicEnabled = settings.musicEnabled;
+    this.sfxEnabled = settings.sfxEnabled;
 
     // Estado deseado: se aplica en cuanto el contexto exista (el audio
     // solo puede arrancar tras un gesto del usuario).
@@ -34,11 +60,58 @@ export class SoundSystem {
         if (!this.ctx) return;
         if (document.hidden) {
           this.ctx.suspend?.();
-        } else if (!this.muted) {
+        } else if (this.musicEnabled || this.sfxEnabled) {
           this.ctx.resume?.();
         }
       });
     }
+  }
+
+  // Silencio total: ni música ni efectos. Es lo que muestra el botón
+  // de altavoz del menú, que actúa como mute general de ambos.
+  get muted() {
+    return !this.musicEnabled && !this.sfxEnabled;
+  }
+
+  getSettings() {
+    return {
+      musicEnabled: this.musicEnabled,
+      sfxEnabled: this.sfxEnabled
+    };
+  }
+
+  persistSettings() {
+    try {
+      localStorage.setItem(STORAGE_MUSIC_KEY, String(this.musicEnabled));
+      localStorage.setItem(STORAGE_SFX_KEY, String(this.sfxEnabled));
+      localStorage.setItem(STORAGE_MUTE_KEY, String(this.muted));
+    } catch {
+      // Sin almacenamiento: las preferencias viven solo en esta sesión.
+    }
+  }
+
+  setMusicEnabled(enabled) {
+    this.musicEnabled = Boolean(enabled);
+    this.persistSettings();
+    if (!this.musicEnabled) {
+      this.stopScheduler();
+    } else {
+      this.init();
+      this.applyDesiredState();
+    }
+    return this.musicEnabled;
+  }
+
+  setSfxEnabled(enabled) {
+    this.sfxEnabled = Boolean(enabled);
+    this.persistSettings();
+    if (!this.sfxEnabled) {
+      this.stopEngineNodes();
+    } else {
+      this.init();
+      this.applyDesiredState();
+    }
+    return this.sfxEnabled;
   }
 
   init() {
@@ -47,11 +120,14 @@ export class SoundSystem {
       if (AudioCtx) {
         this.ctx = new AudioCtx();
         this.master = this.ctx.createGain();
-        this.master.gain.value = this.muted ? 0 : 1;
+        this.master.gain.value = 1;
         this.master.connect(this.ctx.destination);
         this.musicGain = this.ctx.createGain();
         this.musicGain.gain.value = this.musicDucked ? 0.35 : 1;
         this.musicGain.connect(this.master);
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = 1;
+        this.sfxGain.connect(this.master);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended' && !document.hidden) {
@@ -68,26 +144,28 @@ export class SoundSystem {
   }
 
   applyDesiredState() {
-    if (!this.ctx || this.muted) return;
-    if (this.musicLevelId !== null && !this.musicTimer) this.startScheduler();
-    if (this.engineWanted && !this.engineNodes) this.startEngineNodes();
+    if (!this.ctx) return;
+    if (this.musicEnabled && this.musicLevelId !== null && !this.musicTimer) {
+      this.startScheduler();
+    }
+    if (this.sfxEnabled && this.engineWanted && !this.engineNodes) {
+      this.startEngineNodes();
+    }
   }
 
+  // Botón de altavoz del menú: mute general. Si algo suena, apaga
+  // música y efectos; si todo está apagado, enciende ambos.
   toggleMute() {
-    this.muted = !this.muted;
-    localStorage.setItem(STORAGE_MUTE_KEY, String(this.muted));
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(
-        this.muted ? 0 : 1,
-        this.ctx.currentTime,
-        0.03
-      );
-    }
+    const turnOn = this.muted;
+    this.musicEnabled = turnOn;
+    this.sfxEnabled = turnOn;
+    this.persistSettings();
     if (this.muted) {
       this.stopScheduler();
       this.stopEngineNodes();
     } else {
       this.init();
+      this.applyDesiredState();
       this.playClick();
     }
     return this.muted;
@@ -98,7 +176,7 @@ export class SoundSystem {
   // Pide que suene el tema del nivel indicado (menú o partida).
   playMusicForLevel(levelId) {
     this.musicLevelId = levelId;
-    if (!this.muted && this.ctx) {
+    if (this.musicEnabled && this.ctx) {
       this.init();
       if (!this.musicTimer) this.startScheduler();
     }
@@ -200,7 +278,7 @@ export class SoundSystem {
 
   startEngine() {
     this.engineWanted = true;
-    if (!this.muted && this.ctx) {
+    if (this.sfxEnabled && this.ctx) {
       this.init();
       if (!this.engineNodes) this.startEngineNodes();
     }
@@ -244,7 +322,7 @@ export class SoundSystem {
     oscA.connect(filter);
     oscB.connect(filter);
     filter.connect(gain);
-    gain.connect(this.master);
+    gain.connect(this.sfxGain || this.master);
     oscA.start(now);
     oscB.start(now);
     lfo.start(now);
@@ -289,7 +367,7 @@ export class SoundSystem {
       node = filter;
     }
     node.connect(gain);
-    gain.connect(destination || this.master);
+    gain.connect(destination || this.sfxGain || this.master);
     osc.start(time);
     osc.stop(time + duration + 0.05);
   }
@@ -313,12 +391,12 @@ export class SoundSystem {
     gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(this.master);
+    gain.connect(this.sfxGain || this.master);
     source.start(time);
   }
 
   ready() {
-    if (this.muted) return false;
+    if (!this.sfxEnabled) return false;
     this.init();
     return Boolean(this.ctx);
   }

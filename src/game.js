@@ -27,7 +27,9 @@ import {
   selectPlane,
   unlockPlane,
   unlockNextLevel,
-  updateBests
+  updateBests,
+  deriveProgress,
+  resetGameProgress
 } from './progress.js';
 import { t } from './strings.js';
 import { campaignScore, submitCampaignScore } from './leaderboard.js';
@@ -65,8 +67,11 @@ export class Game {
     this.distanceKm = 0;
     this.obstaclesPassed = 0;
     this.lastDisplayedKm = -1;
-    this.progress = loadProgress(LEVELS.length);
     this.bests = loadBests();
+    // Desbloqueo progresivo definitivo, migrando el progreso de la
+    // época en que todos los niveles estaban abiertos.
+    this.progress = deriveProgress(LEVELS, loadProgress(LEVELS.length), this.bests);
+    saveProgress(this.progress);
     this.bestScore = this.bests[this.level.id] || 0;
     this.wallet = loadCoins();
     this.hangar = loadHangar();
@@ -125,6 +130,9 @@ export class Game {
       },
       onPauseToggle: () => this.togglePause(),
       onSoundToggle: () => this.toggleSound(),
+      onToggleMusic: () => this.toggleMusic(),
+      onToggleSfx: () => this.toggleSfx(),
+      onResetProgress: () => this.resetProgress(),
       onSelectLevel: (id) => {
         this.sound.playClick();
         this.startLevel(id);
@@ -166,6 +174,7 @@ export class Game {
     });
 
     this.ui.setSoundMuted(this.sound.muted);
+    this.ui.setSoundSettings(this.sound.getSettings());
     this.showMenu();
   }
 
@@ -463,6 +472,36 @@ export class Game {
   toggleSound() {
     const muted = this.sound.toggleMute();
     this.ui.setSoundMuted(muted);
+    this.ui.setSoundSettings(this.sound.getSettings());
+  }
+
+  toggleMusic() {
+    this.sound.setMusicEnabled(!this.sound.musicEnabled);
+    this.sound.playClick();
+    this.ui.setSoundMuted(this.sound.muted);
+    this.ui.setSoundSettings(this.sound.getSettings());
+  }
+
+  toggleSfx() {
+    this.sound.setSfxEnabled(!this.sound.sfxEnabled);
+    this.sound.playClick();
+    this.ui.setSoundMuted(this.sound.muted);
+    this.ui.setSoundSettings(this.sound.getSettings());
+  }
+
+  // Reseteo total desde SETTINGS: como recién instalado, sin monedas
+  // ni aviones, para probar la experiencia de un usuario nuevo.
+  resetProgress() {
+    const fresh = resetGameProgress();
+    this.progress = fresh.progress;
+    this.bests = fresh.bests;
+    this.wallet = fresh.coins;
+    this.hangar = fresh.hangar;
+    this.runCoins = 0;
+    this.bestScore = 0;
+    this.ui.resetMenuSelection();
+    this.showMenu();
+    this.sound.playClick();
   }
 
   tryActivateEmergencyShield(targetSafeY, safeVelY = 4.5, teleport = true) {

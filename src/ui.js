@@ -66,6 +66,19 @@ export class UI {
     this.btnLeaderboard = document.getElementById('btn-leaderboard');
     this.btnLeaderboardClose = document.getElementById('btn-leaderboard-close');
 
+    this.settingsScreen = document.getElementById('settings-screen');
+    this.btnSettings = document.getElementById('btn-settings');
+    this.btnSettingsClose = document.getElementById('btn-settings-close');
+    this.toggleMusic = document.getElementById('toggle-music');
+    this.toggleMusicState = document.getElementById('toggle-music-state');
+    this.toggleSfx = document.getElementById('toggle-sfx');
+    this.toggleSfxState = document.getElementById('toggle-sfx-state');
+    this.settingsMain = document.getElementById('settings-main');
+    this.settingsResetConfirm = document.getElementById('settings-reset-confirm');
+    this.btnResetProgress = document.getElementById('btn-reset-progress');
+    this.btnResetConfirm = document.getElementById('btn-reset-confirm');
+    this.btnResetCancel = document.getElementById('btn-reset-cancel');
+
     this.pauseScreen = document.getElementById('pause-screen');
     this.gameoverScreen = document.getElementById('gameover-screen');
     this.completeScreen = document.getElementById('complete-screen');
@@ -178,9 +191,57 @@ export class UI {
       }
     });
 
+    this.btnSettings?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onMenuNavigate?.('settings');
+      this.openSettings();
+    });
+
+    this.btnSettingsClose?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onMenuNavigate?.('home');
+      this.closeSettings();
+    });
+
+    this.settingsScreen?.addEventListener('click', (event) => {
+      if (event.target === this.settingsScreen) {
+        this.closeSettings();
+      }
+    });
+
+    this.toggleMusic?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onToggleMusic?.();
+    });
+
+    this.toggleSfx?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onToggleSfx?.();
+    });
+
+    this.btnResetProgress?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onMenuNavigate?.('settings-reset');
+      this.showResetConfirm(true);
+    });
+
+    this.btnResetCancel?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onMenuNavigate?.('settings');
+      this.showResetConfirm(false);
+    });
+
+    this.btnResetConfirm?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.closeSettings();
+      handlers.onResetProgress?.();
+    });
+
     window.addEventListener('keydown', (event) => {
       if (this.menuScreen?.classList.contains('hidden')) return;
-      if (event.key === 'Escape' && this.isLeaderboardOpen()) {
+      if (event.key === 'Escape' && this.isSettingsOpen()) {
+        this.closeSettings();
+      } else if (event.key === 'Escape' && this.isLeaderboardOpen()) {
         this.closeLeaderboard();
       } else if (event.key === 'Escape' && this.activeView !== 'home') {
         this.setView('home');
@@ -1045,6 +1106,14 @@ export class UI {
   hideMenu() {
     this.menuScreen.classList.add('hidden');
     this.closeLeaderboard();
+    this.closeSettings();
+  }
+
+  // Tras resetear el progreso: la próxima vez que se abra el mapa
+  // debe salir el nivel 1 seleccionado y el Aero Classic en el hangar.
+  resetMenuSelection() {
+    this.selectedLevelId = null;
+    this.previewPlaneId = PLANES[0].id;
   }
 
   isLeaderboardOpen() {
@@ -1074,6 +1143,36 @@ export class UI {
 
   closeLeaderboard() {
     this.leaderboardScreen?.classList.add('hidden');
+  }
+
+  isSettingsOpen() {
+    return Boolean(
+      this.settingsScreen && !this.settingsScreen.classList.contains('hidden')
+    );
+  }
+
+  openSettings() {
+    this.showResetConfirm(false);
+    this.settingsScreen?.classList.remove('hidden');
+  }
+
+  closeSettings() {
+    this.settingsScreen?.classList.add('hidden');
+    this.showResetConfirm(false);
+  }
+
+  showResetConfirm(show) {
+    this.settingsMain?.classList.toggle('hidden-panel', show);
+    this.settingsResetConfirm?.classList.toggle('hidden-panel', !show);
+  }
+
+  setSoundSettings({ musicEnabled, sfxEnabled }) {
+    const apply = (toggle, stateEl, enabled) => {
+      toggle?.setAttribute('aria-pressed', String(Boolean(enabled)));
+      if (stateEl) stateEl.textContent = t(enabled ? 'settingsOn' : 'settingsOff');
+    };
+    apply(this.toggleMusic, this.toggleMusicState, musicEnabled);
+    apply(this.toggleSfx, this.toggleSfxState, sfxEnabled);
   }
 
   showPause() {
