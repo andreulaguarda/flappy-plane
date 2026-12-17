@@ -31,6 +31,11 @@ import {
 } from './progress.js';
 import { t } from './strings.js';
 import { campaignScore, submitCampaignScore } from './leaderboard.js';
+import {
+  menuFlightAmplitude,
+  menuFlightPose,
+  menuFlightScale
+} from './menuFlight.js';
 
 export class Game {
   constructor({
@@ -91,6 +96,22 @@ export class Game {
     this.runwaySpawned = false;
     this.elapsedTime = 0;
     this.clock = new THREE.Clock();
+
+    // Vuelo decorativo del menú principal (avión equipado entre el
+    // título y los botones). Vectores reutilizados, sin crear objetos
+    // por frame.
+    this.menuFlightTime = 0;
+    this.menuSmokeTimer = 0;
+    this.menuGapCache = null;
+    this.menuGapCacheKey = '';
+    this.menuGapCacheAt = -10;
+    this._flightVec = new THREE.Vector3();
+    this._flightDir = new THREE.Vector3();
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    this.reducedMotion = Boolean(motionQuery?.matches);
+    motionQuery?.addEventListener?.('change', (event) => {
+      this.reducedMotion = Boolean(event.matches);
+    });
 
     this.ui.bind({
       onResume: () => this.togglePause(),
@@ -297,6 +318,85 @@ export class Game {
     }, 'home');
   }
 
+  isMenuHome() {
+    return (
+      this.state === STATE.MENU &&
+      !this.hangarViewActive &&
+      this.ui.activeView === 'home'
+    );
+  }
+
+  // El avión equipado vuela en el hueco entre el título y los botones,
+  // con el mundo pasando por debajo (scroll del entorno). La posición se
+  // proyecta desde el hueco medido en el DOM para que encaje en
+  // cualquier tamaño sin tapar título ni botones.
+  updateMenuFlight(dt) {
+    this.menuFlightTime += dt;
+
+    const sizeKey = `${window.innerWidth}x${window.innerHeight}`;
+    if (
+      sizeKey !== this.menuGapCacheKey ||
+      this.elapsedTime - this.menuGapCacheAt > 2
+    ) {
+      this.menuGapCache = this.ui.getHomeFlightGap();
+      this.menuGapCacheKey = sizeKey;
+      this.menuGapCacheAt = this.elapsedTime;
+    }
+    const gap = this.menuGapCache;
+    if (!gap) return;
+
+    const camera = this.world.camera;
+    const centerFraction = (gap.top + gap.bottom) / 2;
+    this._flightVec.set(0, 1 - 2 * centerFraction, 0.5).unproject(camera);
+    this._flightDir.copy(this._flightVec).sub(camera.position).normalize();
+    const distToPlane = -camera.position.z / this._flightDir.z;
+    const centerX = camera.position.x + this._flightDir.x * distToPlane;
+    const centerY = camera.position.y + this._flightDir.y * distToPlane;
+
+    const gapPx = (gap.bottom - gap.top) * window.innerHeight;
+    const pxPerUnit =
+      window.innerHeight /
+      (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const pose = menuFlightPose(
+      this.menuFlightTime,
+      menuFlightAmplitude(gapPx, pxPerUnit),
+      this.reducedMotion
+    );
+
+    // Amortiguación: al entrar en el menú el avión sube desde la pista
+    // (o desde el escaparate del hangar) hasta su zona de vuelo.
+    const k = 1 - Math.exp(-dt * 3.2);
+    this.plane.position.x += (centerX + pose.x - this.plane.position.x) * k;
+    this.plane.position.y += (centerY + pose.y - this.plane.position.y) * k;
+    this.plane.position.z = 0;
+    this.planeY = this.plane.position.y;
+
+    const kr = 1 - Math.exp(-dt * 5);
+    this.plane.rotation.x += (pose.roll - this.plane.rotation.x) * kr;
+    this.plane.rotation.y += (pose.yaw - this.plane.rotation.y) * kr;
+    this.plane.rotation.z += (pose.pitch - this.plane.rotation.z) * kr;
+
+    const targetScale = menuFlightScale(
+      gapPx,
+      pxPerUnit,
+      this.planeStats.displayScale
+    );
+    const scale = this.plane.scale.x + (targetScale - this.plane.scale.x) * k;
+    this.plane.scale.setScalar(scale);
+
+    if (!this.reducedMotion) {
+      this.menuSmokeTimer += dt;
+      if (this.menuSmokeTimer > 0.1) {
+        this.menuSmokeTimer = 0;
+        this.particles.spawnSmoke(
+          this.plane.position.x - 1.35 * scale,
+          this.plane.position.y - 0.05,
+          0
+        );
+      }
+    }
+  }
+
   startLevel(id) {
     if (id < 1 || id > LEVELS.length) return;
     if (!UNLOCK_ALL_LEVELS && id > this.progress.unlocked) return;
@@ -476,11 +576,15 @@ export class Game {
     } else if (this.state === STATE.GAMEOVER) {
       this.propeller.rotation.x += 8 * dt;
     } else if (this.state === STATE.MENU) {
-      this.propeller.rotation.x += 9 * dt;
+      const menuHome = this.isMenuHome();
+      this.propeller.rotation.x +=
+        (menuHome ? (this.reducedMotion ? 14 : 30) : 9) * dt;
       if (this.hangarViewActive) {
         this.plane.rotation.y = -0.45 + Math.sin(this.elapsedTime * 0.65) * 0.38;
         this.plane.position.y =
           this.runwayPlaneY + 0.34 + Math.sin(this.elapsedTime * 2.2) * 0.04;
+      } else if (menuHome) {
+        this.updateMenuFlight(dt);
       }
     }
 
@@ -493,6 +597,10 @@ export class Game {
       activeScroll = this.scrollSpeed;
     } else if (this.state === STATE.GAMEOVER) {
       activeScroll = this.crashScrollSpeed;
+    } else if (this.isMenuHome()) {
+      // En el menú el mundo pasa por debajo del avión: nubes, montañas
+      // y árboles en parallax, sin obstáculos.
+      activeScroll = this.reducedMotion ? 0.5 : 3.1;
     }
 
     this.environment.update(dt, activeScroll);
@@ -527,7 +635,10 @@ export class Game {
       this.addDistance(KM_PER_SECOND * speedRatio * dt);
     }
 
-    if (this.state !== STATE.PAUSED && this.state !== STATE.MENU) {
+    if (
+      this.state !== STATE.PAUSED &&
+      (this.state !== STATE.MENU || this.isMenuHome())
+    ) {
       this.particles.update(dt, activeScroll);
     }
 

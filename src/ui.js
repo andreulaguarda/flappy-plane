@@ -44,6 +44,7 @@ export class UI {
     this.menuScreen = document.getElementById('menu-screen');
     this.menuCard = this.menuScreen?.querySelector('.menu-card');
     this.mainMenu = document.getElementById('main-menu');
+    this.gameLogoBadge = this.menuScreen?.querySelector('.game-logo-badge');
     this.menuSubheader = document.getElementById('menu-subheader');
     this.menuViewTitle = document.getElementById('menu-view-title');
     this.btnMenuBack = document.getElementById('btn-menu-back');
@@ -326,6 +327,21 @@ export class UI {
         this.handlers?.onHangarViewChange?.(isHangar, this.previewPlaneId);
       }
     }
+  }
+
+  // Hueco libre del menú principal entre la cinta del título y los
+  // botones, como fracciones del alto de pantalla. Ahí vuela el avión
+  // equipado; medirlo del DOM hace que encaje en cualquier tamaño.
+  getHomeFlightGap() {
+    if (this.activeView !== 'home' || !this.gameLogoBadge || !this.mainMenu) {
+      return null;
+    }
+    const h = window.innerHeight;
+    if (!(h > 0)) return null;
+    const top = this.gameLogoBadge.getBoundingClientRect().bottom / h;
+    const bottom = this.mainMenu.getBoundingClientRect().top / h;
+    if (!(bottom > top)) return null;
+    return { top, bottom };
   }
 
   setBest(km) {
