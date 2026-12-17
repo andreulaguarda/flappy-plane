@@ -93,6 +93,12 @@
           </span>
           <span class="main-menu-label" data-i18n="menuHangar">HANGAR</span>
         </button>
+        <button type="button" class="main-menu-btn main-menu-btn-leaderboard" id="btn-leaderboard">
+          <span class="main-menu-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z" /></svg>
+          </span>
+          <span class="main-menu-label" data-i18n="menuLeaderboard">LEADERBOARD</span>
+        </button>
       </nav>
 
       <div class="menu-subheader hidden-panel" id="menu-subheader">
@@ -197,6 +203,33 @@
       <button class="btn-primary" id="btn-next-level" data-i18n="nextLevel">NEXT LEVEL</button>
       <button class="btn-secondary" id="btn-retry-complete" data-i18n="retry">RETRY</button>
       <button class="btn-secondary" id="btn-menu-complete" data-i18n="menu">MENU</button>
+    </div>
+  </div>
+
+  <!-- Leaderboard (online table arrives with the Android version) -->
+  <div class="overlay-screen hidden" id="leaderboard-screen">
+    <div class="modal-card leaderboard-card">
+      <div class="game-logo-badge" data-i18n="leaderboardBadge">AROUND THE WORLD</div>
+      <h2 class="game-title leaderboard-title" data-i18n="leaderboardTitle">LEADERBOARD</h2>
+
+      <div class="stats-grid leaderboard-stats">
+        <div class="stat-box">
+          <div class="stat-label" data-i18n="leaderboardCampaignKm">CAMPAIGN KM</div>
+          <div class="stat-value gold" id="leaderboard-km">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" data-i18n="leaderboardWorldTour">WORLD TOUR</div>
+          <div class="stat-value" id="leaderboard-percent">0%</div>
+        </div>
+      </div>
+
+      <div class="leaderboard-track" aria-hidden="true">
+        <div class="leaderboard-fill" id="leaderboard-fill"></div>
+      </div>
+      <p class="leaderboard-total" id="leaderboard-total"></p>
+      <p class="game-subtitle leaderboard-soon" data-i18n="leaderboardComingSoon">Online leaderboard coming soon with the Android version!</p>
+
+      <button class="btn-primary" id="btn-leaderboard-close" data-i18n="leaderboardClose">CLOSE</button>
     </div>
   </div>
 

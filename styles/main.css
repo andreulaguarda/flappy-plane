@@ -1033,7 +1033,9 @@ html, body {
 .menu-card.menu-home-active .main-menu {
   order: 3;
   margin-top: auto;
-  margin-bottom: clamp(64px, 11vh, 110px);
+  /* Con tres botones el bloque crece: menos margen inferior para que
+     PLAY no se pegue al título en pantallas bajas */
+  margin-bottom: clamp(44px, 7.5vh, 88px);
 }
 
 .main-menu {
@@ -1112,6 +1114,21 @@ html, body {
   animation-delay: 0.07s;
 }
 
+.main-menu-btn-leaderboard {
+  width: min(292px, 82vw);
+  min-height: 60px;
+  padding: 8px 12px;
+  grid-template-columns: 40px 1fr 40px;
+  background: linear-gradient(180deg, #34d399 0%, #059669 55%, #065f46 100%);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -6px 0 rgba(6, 78, 59, 0.42),
+    0 7px 0 #7c2d12,
+    0 18px 30px rgba(15, 23, 42, 0.4);
+  transform: rotate(-1deg);
+  animation-delay: 0.14s;
+}
+
 .main-menu-btn:hover {
   filter: brightness(1.07) saturate(1.05);
   transform: rotate(0deg) translateY(-3px) scale(1.02);
@@ -1176,6 +1193,74 @@ html, body {
 
 .main-menu-btn-hangar .main-menu-label {
   font-size: clamp(1.35rem, 6vw, 1.75rem);
+}
+
+/* LEADERBOARD es una palabra larga: icono y letra algo menores que HANGAR
+   para que quepa sin salirse en pantallas de 320px */
+.main-menu-btn-leaderboard .main-menu-icon {
+  width: 38px;
+  height: 38px;
+  justify-self: center;
+  color: #92400e;
+  background: linear-gradient(180deg, #fff7cc, #fde047);
+}
+
+.main-menu-btn-leaderboard .main-menu-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.main-menu-btn-leaderboard .main-menu-label {
+  font-size: clamp(0.95rem, 4.6vw, 1.3rem);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* Panel de clasificación */
+.leaderboard-title {
+  font-size: clamp(1.55rem, 7.5vw, 2.1rem);
+  white-space: nowrap;
+}
+
+.leaderboard-stats {
+  margin: 16px 0 14px;
+}
+
+.leaderboard-stats .stat-label {
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.leaderboard-stats .stat-value {
+  font-size: 1.65rem;
+  white-space: nowrap;
+}
+
+.leaderboard-track {
+  height: 16px;
+  border: 2px solid rgba(124, 45, 18, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+}
+
+.leaderboard-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, #f97316 55%, #e11d48);
+  transition: width 0.5s ease;
+}
+
+.leaderboard-total {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #92400e;
+}
+
+.leaderboard-soon {
+  margin: 12px 0 18px;
 }
 
 @keyframes main-menu-btn-in {

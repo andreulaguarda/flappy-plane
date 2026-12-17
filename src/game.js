@@ -30,6 +30,7 @@ import {
   updateBests
 } from './progress.js';
 import { t } from './strings.js';
+import { campaignScore, submitCampaignScore } from './leaderboard.js';
 
 export class Game {
   constructor({
@@ -253,6 +254,11 @@ export class Game {
     this.world.resetShake();
   }
 
+  // Preparado para Play Games en Android: en web no envía nada.
+  submitLeaderboardScore() {
+    submitCampaignScore(campaignScore(this.bests, LEVELS).km);
+  }
+
   showMenu() {
     this.level = getLevel(Math.min(this.progress.unlocked, LEVELS.length));
     this.resetRun();
@@ -392,6 +398,7 @@ export class Game {
     this.bests = updateBests(this.bests, this.level.id, this.distanceKm);
     this.bestScore = this.bests[this.level.id] || 0;
     saveBests(this.bests);
+    this.submitLeaderboardScore();
     saveCoins(this.wallet);
     this.ui.setBest(this.bestScore);
 
@@ -414,6 +421,7 @@ export class Game {
     this.bestScore = this.bests[this.level.id] || 0;
     this.progress = unlockNextLevel(this.progress, this.level.id, LEVELS.length);
     saveBests(this.bests);
+    this.submitLeaderboardScore();
     saveProgress(this.progress);
     saveCoins(this.wallet);
 

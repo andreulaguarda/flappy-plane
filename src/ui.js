@@ -1,5 +1,6 @@
 import { t } from './strings.js';
 import { formatDistance, levelDistanceKm } from './distance.js';
+import { campaignScore, formatKm } from './leaderboard.js';
 import { UNLOCK_ALL_LEVELS } from './config.js';
 import {
   PLANES,
@@ -54,6 +55,14 @@ export class UI {
     this.stageOffscreenIndicator = document.getElementById('stage-offscreen-indicator');
     this.stageRoutePlane = document.getElementById('stage-route-plane');
     this.hangarPanel = document.getElementById('hangar-panel');
+
+    this.leaderboardScreen = document.getElementById('leaderboard-screen');
+    this.leaderboardKmEl = document.getElementById('leaderboard-km');
+    this.leaderboardPercentEl = document.getElementById('leaderboard-percent');
+    this.leaderboardFillEl = document.getElementById('leaderboard-fill');
+    this.leaderboardTotalEl = document.getElementById('leaderboard-total');
+    this.btnLeaderboard = document.getElementById('btn-leaderboard');
+    this.btnLeaderboardClose = document.getElementById('btn-leaderboard-close');
 
     this.pauseScreen = document.getElementById('pause-screen');
     this.gameoverScreen = document.getElementById('gameover-screen');
@@ -138,9 +147,29 @@ export class UI {
       this.setView('home');
     });
 
+    this.btnLeaderboard?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onMenuNavigate?.('leaderboard');
+      this.openLeaderboard();
+    });
+
+    this.btnLeaderboardClose?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      handlers.onMenuNavigate?.('home');
+      this.closeLeaderboard();
+    });
+
+    this.leaderboardScreen?.addEventListener('click', (event) => {
+      if (event.target === this.leaderboardScreen) {
+        this.closeLeaderboard();
+      }
+    });
+
     window.addEventListener('keydown', (event) => {
       if (this.menuScreen?.classList.contains('hidden')) return;
-      if (event.key === 'Escape' && this.activeView !== 'home') {
+      if (event.key === 'Escape' && this.isLeaderboardOpen()) {
+        this.closeLeaderboard();
+      } else if (event.key === 'Escape' && this.activeView !== 'home') {
         this.setView('home');
       } else if (this.activeView === 'stages' && event.key === 'ArrowLeft') {
         this.selectStage((this.selectedLevelId || 1) - 1);
@@ -987,6 +1016,36 @@ export class UI {
 
   hideMenu() {
     this.menuScreen.classList.add('hidden');
+    this.closeLeaderboard();
+  }
+
+  isLeaderboardOpen() {
+    return Boolean(
+      this.leaderboardScreen && !this.leaderboardScreen.classList.contains('hidden')
+    );
+  }
+
+  openLeaderboard() {
+    const { levels = [], bests = {} } = this.lastMenuData || {};
+    const score = campaignScore(bests, levels);
+    const percent = Math.round(score.percent);
+
+    if (this.leaderboardKmEl) this.leaderboardKmEl.textContent = formatKm(score.km);
+    if (this.leaderboardPercentEl) this.leaderboardPercentEl.textContent = `${percent}%`;
+    if (this.leaderboardFillEl) {
+      this.leaderboardFillEl.style.width = `${Math.min(100, Math.max(0, score.percent))}%`;
+    }
+    if (this.leaderboardTotalEl) {
+      this.leaderboardTotalEl.textContent = t('leaderboardOfTotal', {
+        total: formatKm(score.totalKm)
+      });
+    }
+
+    this.leaderboardScreen?.classList.remove('hidden');
+  }
+
+  closeLeaderboard() {
+    this.leaderboardScreen?.classList.add('hidden');
   }
 
   showPause() {
