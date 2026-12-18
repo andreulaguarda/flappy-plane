@@ -788,8 +788,11 @@ html, body {
 }
 
 .stage-marker.locked {
-  background: radial-gradient(circle at 35% 30%, #cbd5e1 0%, #94a3b8 45%, #475569 100%);
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.45);
+  /* Pizarra oscura: el candado crema destaca y no se confunde con el rojo
+     de disponible ni con el amarillo de completado, sobre mar o tierra. */
+  background: radial-gradient(circle at 35% 30%, #64748b 0%, #334155 55%, #1e293b 100%);
+  border-color: #e2e8f0;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.55);
 }
 
 .stage-marker.selected::after {
@@ -822,8 +825,11 @@ html, body {
   line-height: 1;
 }
 
-.stage-marker.locked .stage-marker-number {
-  font-size: 0.68rem;
+.stage-marker-lock {
+  width: 19px;
+  height: 19px;
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.6));
 }
 
 .stage-marker-label {

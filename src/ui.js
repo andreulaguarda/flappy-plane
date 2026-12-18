@@ -941,7 +941,15 @@ export class UI {
         selected ? 'selected' : '',
         current ? 'current' : ''
       ].filter(Boolean).join(' ');
-      const symbol = state.completed ? '✓' : state.unlocked ? level.id : '🔒';
+      // Candado SVG crema con contorno marrón: el emoji sobre gris no se veía.
+      const lockIcon = '<svg class="stage-marker-lock" viewBox="0 0 24 24" aria-hidden="true">'
+        + '<path d="M7 10.5V8a5 5 0 0 1 10 0v2.5" fill="none" stroke="#fff7ed" stroke-width="3.4" stroke-linecap="round"/>'
+        + '<path d="M7 10.5V8a5 5 0 0 1 10 0v2.5" fill="none" stroke="#7c2d12" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>'
+        + '<rect x="4.6" y="10" width="14.8" height="10.4" rx="2.6" fill="#fff7ed" stroke="#7c2d12" stroke-width="1.8"/>'
+        + '<circle cx="12" cy="14.6" r="2.1" fill="#7c2d12"/>'
+        + '<rect x="11" y="15.4" width="2" height="3" rx="1" fill="#7c2d12"/>'
+        + '</svg>';
+      const symbol = state.completed ? '✓' : state.unlocked ? level.id : lockIcon;
       return `
         <button
           type="button"
