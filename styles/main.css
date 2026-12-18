@@ -426,18 +426,18 @@ html, body {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 18px 0 22px;
 }
 
 .stats-grid.three {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .stats-grid.three .stat-box {
-  padding: 11px 6px;
+  padding: 11px 4px;
 }
 
 .stats-grid.three .stat-label {
@@ -446,11 +446,16 @@ html, body {
 }
 
 .stats-grid.three .stat-value {
-  font-size: 1.35rem;
+  /* Que quepan km de 4 cifras y monedas de 3 sin que la caja sobresalga */
+  font-size: clamp(0.92rem, 4.6vw, 1.35rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .stat-box {
+  min-width: 0;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.62);
   border: 2px solid rgba(124, 45, 18, 0.38);
   border-radius: 16px;
@@ -478,6 +483,18 @@ html, body {
   justify-content: center;
   gap: 7px;
   color: #d97706;
+}
+
+.stats-grid.three .coin-icon-lg {
+  width: 19px;
+  height: 19px;
+  flex-basis: 19px;
+}
+
+@media (max-width: 400px) {
+  .modal-card {
+    padding: 22px 16px;
+  }
 }
 
 .medal-row {

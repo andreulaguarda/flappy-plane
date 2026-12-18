@@ -1468,9 +1468,11 @@ const RAW_LEVELS = [
 ];
 
 export const LEVELS = RAW_LEVELS.map((raw, index) => {
-  const speedStart = Number((8.4 + index * 0.14).toFixed(2));
-  const speedEnd = Number((speedStart + 0.75 + index * 0.02).toFixed(2));
-  const gapSize = Number((5.25 - index * 0.07).toFixed(3));
+  // Dificultad moderada (18 dic 2026): hueco algo más estrecho y un poco
+  // más de velocidad, progresivo; el nivel 1 sigue amable para empezar.
+  const speedStart = Number((8.55 + index * 0.16).toFixed(2));
+  const speedEnd = Number((speedStart + 0.85 + index * 0.025).toFixed(2));
+  const gapSize = Number((5.05 - index * 0.075).toFixed(3));
   const spawnIntervalDist = Number((13.1 - index * 0.19).toFixed(2));
   const maxGapStep = Number((2.1 + index * 0.22).toFixed(2));
   const durationSec = (raw.distanceKm / MAX_LEVEL_KM) * MAX_LEVEL_DURATION_SEC;

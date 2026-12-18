@@ -3,7 +3,6 @@ import {
   CONFIG,
   STATE,
   LEVELS,
-  KM_PER_SECOND,
   UNLOCK_ALL_LEVELS,
   getLevel,
   getStageForProgress,
@@ -13,7 +12,14 @@ import {
 import { gapCollisionSide, hitsFloor, hitsCeiling, passedObstacle } from './collision.js';
 import { bindInput } from './input.js';
 import { getMedalInfo } from './ui.js';
-import { formatDistance, levelDistanceKm } from './distance.js';
+import {
+  formatDistance,
+  landingDistanceFraction,
+  landingScrollUnits,
+  levelDistanceKm,
+  routeKmPerScrollUnit,
+  takeoffScrollUnits
+} from './distance.js';
 import { getPlaneStats } from './planes.js';
 import {
   loadProgress,
@@ -98,7 +104,9 @@ export class Game {
     this.landingStartY = this.runwayPlaneY;
     this.landingStartSpeed = 0;
     this.landingApproachDistance = 0;
+    this.landingStartKm = 0;
     this.runwaySpawned = false;
+    this.kmPerScrollUnit = 0;
     this.elapsedTime = 0;
     this.clock = new THREE.Clock();
 
@@ -249,6 +257,28 @@ export class Game {
     animate();
   }
 
+  // Km por unidad de scroll, calibrado para que el contador corra desde
+  // que el avión rueda en pista hasta que para al aterrizar y llegue
+  // justo a los km del nivel al parar del todo.
+  calibrateKmRate() {
+    this.kmPerScrollUnit = routeKmPerScrollUnit(this.level, {
+      planeAnchorX: this.world.planeAnchorX,
+      takeoffUnits: takeoffScrollUnits({
+        speedStart: this.level.speedStart,
+        duration: CONFIG.takeoffDuration,
+        speedStartFactor: CONFIG.takeoffSpeedStart,
+        speedRamp: CONFIG.takeoffSpeedRamp
+      }),
+      landingUnits: landingScrollUnits({
+        startSpeed: this.level.speedEnd,
+        duration: CONFIG.landingDuration,
+        touchdownAt: CONFIG.landingTouchdownAt,
+        speedAtTouchdown: CONFIG.landingSpeedAtTouchdown
+      }),
+      approachUnits: CONFIG.landingApproachDistance
+    });
+  }
+
   resetRun() {
     this.obstacles.clear();
     this.coins.clear();
@@ -281,7 +311,9 @@ export class Game {
     this.landingStartY = this.runwayPlaneY;
     this.landingStartSpeed = 0;
     this.landingApproachDistance = 0;
+    this.landingStartKm = 0;
     this.runwaySpawned = false;
+    this.calibrateKmRate();
 
     this.activeStage = getStageForProgress(this.level, 0);
     this.environment.setLevel(this.level, this.world.planeAnchorX);
@@ -668,10 +700,11 @@ export class Game {
       }
     }
 
-    if (this.state === STATE.PLAYING) {
-      const avgSpeed = (this.level.speedStart + this.level.speedEnd) * 0.5;
-      const speedRatio = avgSpeed > 0 ? this.scrollSpeed / avgSpeed : 1;
-      this.addDistance(KM_PER_SECOND * speedRatio * dt);
+    // Los km corren mientras haya movimiento: rodando en pista al
+    // despegar y en vuelo, al ritmo de la velocidad real de scroll. En el
+    // aterrizaje los reparte updateLanding según el perfil de frenado.
+    if (this.state === STATE.TAKEOFF || this.state === STATE.PLAYING) {
+      this.addDistance(this.scrollSpeed * dt * this.kmPerScrollUnit);
     }
 
     if (
@@ -686,8 +719,12 @@ export class Game {
   }
 
   addDistance(deltaKm) {
+    this.setDistanceKm(this.distanceKm + deltaKm);
+  }
+
+  setDistanceKm(valueKm) {
     const targetKm = levelDistanceKm(this.level);
-    this.distanceKm = Math.min(targetKm, this.distanceKm + deltaKm);
+    this.distanceKm = Math.min(targetKm, Math.max(0, valueKm));
 
     const progressRatio = targetKm > 0 ? this.distanceKm / targetKm : 0;
     const nextStage = getStageForProgress(this.level, progressRatio);
@@ -871,10 +908,6 @@ export class Game {
         obs.passed = true;
         this.obstaclesPassed++;
 
-        if (this.obstaclesPassed >= this.level.obstacleCount) {
-          this.addDistance(targetKm - this.distanceKm);
-        }
-
         const progressRatio = targetKm > 0 ? this.distanceKm / targetKm : 0;
         this.scrollSpeed = speedForProgress(this.level, progressRatio);
       }
@@ -946,6 +979,7 @@ export class Game {
     this.landingTimer = 0;
     this.landingStartY = this.planeY;
     this.landingStartSpeed = this.scrollSpeed;
+    this.landingStartKm = this.distanceKm;
     this.landingDuration = THREE.MathUtils.clamp(
       CONFIG.landingDuration + Math.max(0, this.planeY - 0.8) * 0.06,
       CONFIG.landingDuration,
@@ -980,6 +1014,18 @@ export class Game {
       this.scrollSpeed =
         this.landingStartSpeed * CONFIG.landingSpeedAtTouchdown * (1 - groundBlend);
     }
+
+    // Los km que quedan se recorren al ritmo del frenado y llegan justo
+    // al total del nivel cuando el avión para por completo.
+    const targetKm = levelDistanceKm(this.level);
+    this.setDistanceKm(
+      this.landingStartKm +
+        (targetKm - this.landingStartKm) *
+          landingDistanceFraction(t, {
+            touchdownAt,
+            speedAtTouchdown: CONFIG.landingSpeedAtTouchdown
+          })
+    );
 
     const rumble = Math.sin(this.elapsedTime * 47) * 0.022 * groundRumbleSafe(groundBlend);
     this.plane.position.set(this.world.planeAnchorX, this.planeY + rumble, 0);
