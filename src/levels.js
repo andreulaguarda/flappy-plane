@@ -1468,13 +1468,17 @@ const RAW_LEVELS = [
 ];
 
 export const LEVELS = RAW_LEVELS.map((raw, index) => {
-  // Dificultad moderada (18 dic 2026): hueco algo más estrecho y un poco
-  // más de velocidad, progresivo; el nivel 1 sigue amable para empezar.
-  const speedStart = Number((8.55 + index * 0.16).toFixed(2));
-  const speedEnd = Number((speedStart + 0.85 + index * 0.025).toFixed(2));
-  const gapSize = Number((5.05 - index * 0.075).toFixed(3));
-  const spawnIntervalDist = Number((13.1 - index * 0.19).toFixed(2));
-  const maxGapStep = Number((2.1 + index * 0.22).toFixed(2));
+  // Progresión lineal de dificultad (18 dic 2026), calibrada con
+  // simulación de la física real y un bot competente degradado:
+  // nivel 1 exigente pero superable en pocos intentos, mitad de campaña
+  // seria y nivel 20 muy muy difícil, casi imposible con el avión
+  // inicial y solo razonable con el mejor avión (hitbox pequeña +
+  // escudo). Todos los parámetros varían linealmente del 1 al 20.
+  const speedStart = Number((9.0 + index * 0.16).toFixed(2));
+  const speedEnd = Number((speedStart + 0.85 + index * 0.02).toFixed(2));
+  const gapSize = Number((4.5 - index * 0.064).toFixed(3));
+  const spawnIntervalDist = Number((12.2 - index * 0.14).toFixed(2));
+  const maxGapStep = Number((2.9 + index * 0.13).toFixed(2));
   const durationSec = (raw.distanceKm / MAX_LEVEL_KM) * MAX_LEVEL_DURATION_SEC;
   const avgSpeed = (speedStart + speedEnd) * 0.5;
   const totalWorldUnits = durationSec * avgSpeed;

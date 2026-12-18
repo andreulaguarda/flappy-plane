@@ -82,6 +82,28 @@ describe('LEVELS (Campaña La Vuelta al Mundo en 20 niveles)', () => {
     }
   });
 
+  it('la progresión de dificultad es lineal del nivel 1 al 20 con anclajes exigentes', () => {
+    const first = LEVELS[0];
+    const last = LEVELS[LEVELS.length - 1];
+    // Anclajes calibrados por simulación (18 dic 2026)
+    expect(first.speedStart).toBeCloseTo(9.0, 2);
+    expect(first.gapSize).toBeCloseTo(4.5, 3);
+    expect(last.speedStart).toBeCloseTo(12.04, 2);
+    expect(last.speedEnd).toBeCloseTo(13.27, 2);
+    expect(last.gapSize).toBeCloseTo(3.284, 3);
+    expect(last.spawnIntervalDist).toBeCloseTo(9.54, 2);
+    expect(last.maxGapStep).toBeCloseTo(5.37, 2);
+    // Incrementos constantes nivel a nivel (lineal, sin saltos)
+    for (let i = 1; i < LEVELS.length; i++) {
+      expect(LEVELS[i].speedStart - LEVELS[i - 1].speedStart).toBeCloseTo(0.16, 2);
+      expect(LEVELS[i - 1].gapSize - LEVELS[i].gapSize).toBeCloseTo(0.064, 3);
+      expect(
+        LEVELS[i - 1].spawnIntervalDist - LEVELS[i].spawnIntervalDist
+      ).toBeCloseTo(0.14, 2);
+      expect(LEVELS[i].maxGapStep - LEVELS[i - 1].maxGapStep).toBeCloseTo(0.13, 2);
+    }
+  });
+
   it('todos los obstáculos son columnas de la ciudad de origen, sin mezcla', () => {
     const scene = new THREE.Scene();
     const obstacleSystem = createObstacleSystem(scene);
