@@ -563,6 +563,39 @@ html, body {
   transform: scale(0.98);
 }
 
+/* Tercer color para menús de tres botones: ningún botón repite color. */
+.btn-tertiary {
+  width: 100%;
+  margin-top: 12px;
+  border: 3px solid #7c2d12;
+  border-radius: 16px;
+  padding: 13px 20px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(124, 45, 18, 0.8);
+  background: linear-gradient(180deg, #c084fc, #9333ea);
+  box-shadow: 0 5px 0 #7c2d12, 0 10px 20px rgba(147, 51, 234, 0.35);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.btn-tertiary:hover {
+  filter: brightness(1.07);
+}
+
+.btn-tertiary:active {
+  transform: scale(0.98);
+}
+
+/* CLOSE de ajustes en morado: el rojo queda solo para RESET PROGRESS. */
+.btn-primary-purple {
+  background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+  box-shadow: 0 6px 0 #7c2d12, 0 12px 24px rgba(147, 51, 234, 0.4);
+}
+
 .controls-hint {
   margin-top: 16px;
   font-size: 0.8rem;
