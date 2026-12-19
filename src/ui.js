@@ -941,13 +941,15 @@ export class UI {
         selected ? 'selected' : '',
         current ? 'current' : ''
       ].filter(Boolean).join(' ');
-      // Candado SVG crema con contorno marrón: el emoji sobre gris no se veía.
+      // Candado macizo: una sola silueta sólida naranja con contorno marrón
+      // (arco grueso y cuerpo rellenos, sin líneas sueltas) sobre marcador
+      // índigo oscuro, para que se lea bloqueado de un vistazo.
       const lockIcon = '<svg class="stage-marker-lock" viewBox="0 0 24 24" aria-hidden="true">'
-        + '<path d="M7 10.5V8a5 5 0 0 1 10 0v2.5" fill="none" stroke="#fff7ed" stroke-width="3.4" stroke-linecap="round"/>'
-        + '<path d="M7 10.5V8a5 5 0 0 1 10 0v2.5" fill="none" stroke="#7c2d12" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>'
-        + '<rect x="4.6" y="10" width="14.8" height="10.4" rx="2.6" fill="#fff7ed" stroke="#7c2d12" stroke-width="1.8"/>'
-        + '<circle cx="12" cy="14.6" r="2.1" fill="#7c2d12"/>'
-        + '<rect x="11" y="15.4" width="2" height="3" rx="1" fill="#7c2d12"/>'
+        + '<path fill-rule="evenodd" fill="#fb923c" stroke="#7c2d12" stroke-width="1.5" stroke-linejoin="round" d="'
+        + 'M4.8 10.8h2.2V7.6a5 5 0 0 1 10 0v3.2h2.2a1.6 1.6 0 0 1 1.6 1.6v7a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6v-7a1.6 1.6 0 0 1 1.6-1.6Z'
+        + 'M9.6 10.8V7.6a2.4 2.4 0 0 1 4.8 0v3.2Z"/>'
+        + '<circle cx="12" cy="15" r="2" fill="#7c2d12"/>'
+        + '<rect x="11.05" y="15.7" width="1.9" height="3.1" rx="0.95" fill="#7c2d12"/>'
         + '</svg>';
       const symbol = state.completed ? '✓' : state.unlocked ? level.id : lockIcon;
       return `

@@ -821,10 +821,11 @@ html, body {
 }
 
 .stage-marker.locked {
-  /* Pizarra oscura: el candado crema destaca y no se confunde con el rojo
-     de disponible ni con el amarillo de completado, sobre mar o tierra. */
-  background: radial-gradient(circle at 35% 30%, #64748b 0%, #334155 55%, #1e293b 100%);
-  border-color: #e2e8f0;
+  /* Índigo oscuro: el candado macizo naranja destaca y no se confunde con
+     el rojo de disponible ni con el amarillo de completado, sobre mar o
+     tierra. */
+  background: radial-gradient(circle at 35% 30%, #4338ca 0%, #312e81 55%, #1e1b4b 100%);
+  border-color: #e0e7ff;
   box-shadow: 0 3px 8px rgba(15, 23, 42, 0.55);
 }
 
@@ -859,8 +860,8 @@ html, body {
 }
 
 .stage-marker-lock {
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
   display: block;
   filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.6));
 }
