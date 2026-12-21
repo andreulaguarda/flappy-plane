@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
   LEVELS,
+  MIN_LEVEL_DURATION_SEC,
   MAX_LEVEL_DURATION_SEC,
   MAX_LEVEL_KM,
-  KM_PER_SECOND,
   getLevel,
   getStageForProgress,
   WATER_SURFACES,
@@ -43,14 +43,28 @@ describe('LEVELS (Campaña La Vuelta al Mundo en 20 niveles)', () => {
     expect(LEVELS.map((l) => l.distanceKm)).toEqual(expectedKm);
   });
 
-  it('calcula duraciones proporcionales con 120s para el tramo más largo (4150 km)', () => {
+  it('comprime las duraciones en escala logarítmica entre 10 y 60 s', () => {
     const longest = getLevel(15);
     expect(longest.distanceKm).toBe(MAX_LEVEL_KM);
     expect(longest.durationSec).toBeCloseTo(MAX_LEVEL_DURATION_SEC, 5);
+    expect(getLevel(1).durationSec).toBeCloseTo(MIN_LEVEL_DURATION_SEC, 5);
+    // El nivel 6 (3300 km) ya no dura ~95 s: queda en unos 55 s.
+    expect(getLevel(6).durationSec).toBeGreaterThan(50);
+    expect(getLevel(6).durationSec).toBeLessThan(60);
 
     for (const level of LEVELS) {
-      expect(level.distanceKm / level.durationSec).toBeCloseTo(KM_PER_SECOND, 5);
+      expect(level.durationSec).toBeGreaterThanOrEqual(MIN_LEVEL_DURATION_SEC);
+      expect(level.durationSec).toBeLessThanOrEqual(MAX_LEVEL_DURATION_SEC);
     }
+    // A más km, más duración (orden de distancia conservado).
+    const byKm = [...LEVELS].sort((a, b) => a.distanceKm - b.distanceKm);
+    for (let i = 1; i < byKm.length; i++) {
+      expect(byKm[i].durationSec).toBeGreaterThan(byKm[i - 1].durationSec);
+    }
+    // Campaña perfecta: de ~19 min a ~14 min.
+    const totalSec = LEVELS.reduce((sum, level) => sum + level.durationSec, 0);
+    expect(totalSec).toBeGreaterThan(13 * 60);
+    expect(totalSec).toBeLessThan(15 * 60);
   });
 
   it('encadena el hito de destino de cada nivel con el hito de salida del siguiente', () => {

@@ -1,8 +1,9 @@
 import { LEVELS, WATER_SURFACES, getStageForProgress, getTimeOfDayPhase } from './levels.js';
 import {
+  MIN_LEVEL_KM,
+  MIN_LEVEL_DURATION_SEC,
   MAX_LEVEL_DURATION_SEC,
   MAX_LEVEL_KM,
-  KM_PER_SECOND,
   levelDurationSec
 } from './distance.js';
 
@@ -11,9 +12,10 @@ export {
   WATER_SURFACES,
   getStageForProgress,
   getTimeOfDayPhase,
+  MIN_LEVEL_KM,
+  MIN_LEVEL_DURATION_SEC,
   MAX_LEVEL_DURATION_SEC,
   MAX_LEVEL_KM,
-  KM_PER_SECOND,
   levelDurationSec
 };
 

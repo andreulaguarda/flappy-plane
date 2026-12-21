@@ -1,4 +1,4 @@
-import { MAX_LEVEL_DURATION_SEC, MAX_LEVEL_KM } from './distance.js';
+import { levelDurationSec } from './distance.js';
 
 const SPAWN_INTERVAL_DIST = 11.2;
 
@@ -1479,7 +1479,9 @@ export const LEVELS = RAW_LEVELS.map((raw, index) => {
   const gapSize = Number((4.5 - index * 0.064).toFixed(3));
   const spawnIntervalDist = Number((12.2 - index * 0.14).toFixed(2));
   const maxGapStep = Number((2.9 + index * 0.13).toFixed(2));
-  const durationSec = (raw.distanceKm / MAX_LEVEL_KM) * MAX_LEVEL_DURATION_SEC;
+  // Tiempo comprimido en escala logarítmica (10-60 s); los km del
+  // contador y de la clasificación siguen siendo los reales.
+  const durationSec = levelDurationSec(raw);
   const avgSpeed = (speedStart + speedEnd) * 0.5;
   const totalWorldUnits = durationSec * avgSpeed;
   const obstacleCount = Math.max(

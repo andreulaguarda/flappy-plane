@@ -1,6 +1,12 @@
-export const MAX_LEVEL_DURATION_SEC = 120;
+// Duración de nivel en escala logarítmica (21 dic 2026): los km son los
+// reales de cada ruta, pero el tiempo se comprime para que ningún nivel
+// sea eterno. Anclajes: el tramo más corto (340 km) dura 10 s y el más
+// largo (4150 km) 60 s; entre medias crece con el logaritmo de la
+// distancia, así el orden se mantiene sin proporcionalidad real.
+export const MIN_LEVEL_KM = 340;
+export const MIN_LEVEL_DURATION_SEC = 10;
 export const MAX_LEVEL_KM = 4150;
-export const KM_PER_SECOND = MAX_LEVEL_KM / MAX_LEVEL_DURATION_SEC;
+export const MAX_LEVEL_DURATION_SEC = 60;
 
 export function formatDistance(km) {
   const safeKm = Number.isFinite(km) ? Math.max(0, km) : 0;
@@ -18,7 +24,12 @@ export function levelDistanceM(level) {
 }
 
 export function levelDurationSec(level) {
-  return (levelDistanceKm(level) / MAX_LEVEL_KM) * MAX_LEVEL_DURATION_SEC;
+  const km = levelDistanceKm(level);
+  if (!(km > MIN_LEVEL_KM)) return MIN_LEVEL_DURATION_SEC;
+  const ratio = Math.log(km / MIN_LEVEL_KM) / Math.log(MAX_LEVEL_KM / MIN_LEVEL_KM);
+  const duration =
+    MIN_LEVEL_DURATION_SEC + (MAX_LEVEL_DURATION_SEC - MIN_LEVEL_DURATION_SEC) * ratio;
+  return Math.min(MAX_LEVEL_DURATION_SEC, Math.max(MIN_LEVEL_DURATION_SEC, duration));
 }
 
 // --- Contador de km sincronizado con el movimiento ---

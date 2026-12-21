@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+  MIN_LEVEL_KM,
+  MIN_LEVEL_DURATION_SEC,
   MAX_LEVEL_DURATION_SEC,
   MAX_LEVEL_KM,
-  KM_PER_SECOND,
   formatDistance,
   levelDistanceKm,
   levelDurationSec,
@@ -33,15 +34,29 @@ describe('levelDistanceKm y levelDurationSec', () => {
     expect(levelDistanceKm({ distanceKm: 4150 })).toBe(4150);
   });
 
-  it('asigna 120 segundos al nivel más largo (4150 km)', () => {
+  it('ancla la escala logarítmica: 340 km → 10 s y 4150 km → 60 s', () => {
+    expect(levelDurationSec({ distanceKm: MIN_LEVEL_KM })).toBe(MIN_LEVEL_DURATION_SEC);
     expect(levelDurationSec({ distanceKm: MAX_LEVEL_KM })).toBe(MAX_LEVEL_DURATION_SEC);
   });
 
-  it('calcula duraciones proporcionales manteniendo km/s constante', () => {
-    const londonParis = { distanceKm: 340 };
-    const parisRome = { distanceKm: 1100 };
-    expect(levelDurationSec(londonParis)).toBeCloseTo(340 / KM_PER_SECOND, 5);
-    expect(levelDurationSec(parisRome)).toBeCloseTo(1100 / KM_PER_SECOND, 5);
+  it('comprime los niveles largos sin tocar los cortos', () => {
+    // Niveles 2-5 casi como antes (33-37 s); el 6 baja de ~95 a ~55 s.
+    expect(levelDurationSec({ distanceKm: 1100 })).toBeCloseTo(33.5, 0);
+    expect(levelDurationSec({ distanceKm: 1300 })).toBeCloseTo(36.8, 0);
+    expect(levelDurationSec({ distanceKm: 3300 })).toBeCloseTo(55.4, 0);
+    expect(levelDurationSec({ distanceKm: 460 })).toBeCloseTo(16.0, 0);
+  });
+
+  it('es monótona y nunca sale del rango 10-60 s', () => {
+    let previous = 0;
+    for (let km = 0; km <= 6000; km += 50) {
+      const duration = levelDurationSec({ distanceKm: km });
+      expect(duration).toBeGreaterThanOrEqual(MIN_LEVEL_DURATION_SEC);
+      expect(duration).toBeLessThanOrEqual(MAX_LEVEL_DURATION_SEC);
+      expect(duration).toBeGreaterThanOrEqual(previous);
+      previous = duration;
+    }
+    expect(levelDurationSec({ distanceKm: Number.NaN })).toBe(MIN_LEVEL_DURATION_SEC);
   });
 });
 
