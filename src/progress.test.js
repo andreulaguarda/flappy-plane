@@ -136,7 +136,7 @@ describe('hangar de avionetas', () => {
 
     const okRes = unlockPlane(initial, 200, 'sky_cub');
     expect(okRes.success).toBe(true);
-    expect(okRes.wallet).toBe(50);
+    expect(okRes.wallet).toBe(100);
     expect(okRes.hangar.selectedPlane).toBe('sky_cub');
     expect(okRes.hangar.unlockedPlanes).toContain('sky_cub');
 

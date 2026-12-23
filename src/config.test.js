@@ -210,6 +210,7 @@ describe('PLANES (Catálogo de 6 avionetas con físicas unificadas y atributos f
     expect(PLANES[0].shieldChance).toBe(0);
 
     expect(PLANES.some((p) => p.id === 'baron_vintage')).toBe(true);
+    expect(PLANES.map((p) => p.unlockCost)).toEqual([0, 100, 250, 450, 700, 1000]);
 
     const planeCtrl = createPlane();
     for (let i = 0; i < PLANES.length; i++) {
@@ -221,7 +222,7 @@ describe('PLANES (Catálogo de 6 avionetas con físicas unificadas y atributos f
 
       if (i > 0) {
         expect(plane.unlockCost).toBeGreaterThan(PLANES[i - 1].unlockCost);
-        expect(plane.unlockCost).toBeGreaterThanOrEqual(150);
+        expect(plane.unlockCost).toBeGreaterThanOrEqual(100);
       }
     }
   });
