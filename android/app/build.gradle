@@ -16,9 +16,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Firma de subida opcional: solo si están las variables de entorno
-    // (en CI vienen de los secrets de GitHub; en local se pueden exportar
-    // a mano). Sin ellas, el AAB de release sale sin firmar.
+    // Firma de subida: en CI viene de los secrets de GitHub (clave de
+    // subida de Wantaes, configurada el 28 dic 2026); en local se pueden
+    // exportar las variables a mano. Sin ellas, el AAB sale sin firmar.
     signingConfigs {
         release {
             def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
