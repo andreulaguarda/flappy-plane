@@ -39,6 +39,7 @@ import {
 } from './progress.js';
 import { t } from './strings.js';
 import { campaignScore, submitCampaignScore } from './leaderboard.js';
+import { resolveBackAction } from './native.js';
 import {
   menuFlightAmplitude,
   menuFlightPose,
@@ -83,6 +84,7 @@ export class Game {
     this.hangar = loadHangar();
     this.planeStats = this.computeActivePlaneStats(this.hangar.selectedPlane);
     this.hangarViewActive = false;
+    this.pausedFrom = null;
     this.runCoins = 0;
 
     this.runwayPlaneY = CONFIG.floorY + 0.88;
@@ -285,6 +287,7 @@ export class Game {
     this.particles.clear();
 
     this.hangarViewActive = false;
+    this.pausedFrom = null;
     this.world.setHangarView?.(false);
     this.environment.setHangarMode?.(false, this.world.planeAnchorX);
     this.planeStats = this.applyPlaneVisuals(this.hangar.selectedPlane);
@@ -485,20 +488,72 @@ export class Game {
     this.particles.spawnSmoke(this.plane.position.x - 1.2, this.plane.position.y - 0.1, 0);
   }
 
-  togglePause() {
-    if (this.state === STATE.PLAYING) {
-      this.state = STATE.PAUSED;
-      this.ui.showPause();
-      this.sound.stopEngine();
-      this.sound.duckMusic(true);
-      this.sound.playClick();
-    } else if (this.state === STATE.PAUSED) {
-      this.state = STATE.PLAYING;
-      this.ui.hidePause();
-      this.sound.duckMusic(false);
-      this.sound.startEngine();
-      this.sound.playClick();
+  // Pausa desde cualquier fase activa de la partida (despegue, vuelo o
+  // aterrizaje), recordando de dónde venía para reanudar igual.
+  pauseGame({ click = true } = {}) {
+    if (
+      this.state !== STATE.TAKEOFF &&
+      this.state !== STATE.PLAYING &&
+      this.state !== STATE.LANDING
+    ) {
+      return false;
     }
+    this.pausedFrom = this.state;
+    this.state = STATE.PAUSED;
+    this.ui.showPause();
+    this.sound.stopEngine();
+    this.sound.duckMusic(true);
+    if (click) this.sound.playClick();
+    return true;
+  }
+
+  resumeGame() {
+    if (this.state !== STATE.PAUSED) return false;
+    this.state = this.pausedFrom || STATE.PLAYING;
+    this.pausedFrom = null;
+    this.ui.hidePause();
+    this.sound.duckMusic(false);
+    this.sound.startEngine();
+    this.sound.playClick();
+    return true;
+  }
+
+  togglePause() {
+    if (this.state === STATE.PAUSED) {
+      this.resumeGame();
+    } else {
+      this.pauseGame();
+    }
+  }
+
+  // La app pasa a segundo plano: pausa automática sin sonido de clic.
+  pauseForBackground() {
+    this.pauseGame({ click: false });
+  }
+
+  // Botón atrás de Android. Devuelve la acción realizada; 'exit' lo
+  // ejecuta la capa nativa (native.js).
+  handleBackButton() {
+    const action = resolveBackAction({
+      state: this.state,
+      view: this.ui.activeView,
+      modalOpen: this.ui.isSettingsOpen() || this.ui.isLeaderboardOpen()
+    });
+    if (action === 'close-modal') {
+      this.ui.closeTopModal();
+      this.sound.playClick();
+    } else if (action === 'pause') {
+      this.pauseGame();
+    } else if (action === 'resume') {
+      this.resumeGame();
+    } else if (action === 'menu') {
+      this.sound.playClick();
+      this.showMenu();
+    } else if (action === 'home') {
+      this.sound.playClick();
+      this.ui.setView('home');
+    }
+    return action;
   }
 
   toggleSound() {

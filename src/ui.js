@@ -1171,6 +1171,20 @@ export class UI {
     this.showResetConfirm(false);
   }
 
+  // Cierra el modal abierto (ajustes o clasificación), si lo hay.
+  // Lo usa el botón atrás de Android.
+  closeTopModal() {
+    if (this.isSettingsOpen()) {
+      this.closeSettings();
+      return true;
+    }
+    if (this.isLeaderboardOpen()) {
+      this.closeLeaderboard();
+      return true;
+    }
+    return false;
+  }
+
   showResetConfirm(show) {
     this.settingsMain?.classList.toggle('hidden-panel', show);
     this.settingsResetConfirm?.classList.toggle('hidden-panel', !show);

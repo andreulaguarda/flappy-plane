@@ -1,0 +1,8 @@
+{
+  "appId": "com.wantaes.flappyplane",
+  "appName": "Flappy Plane",
+  "webDir": "dist-android",
+  "android": {
+    "backgroundColor": "#38bdf8"
+  }
+}

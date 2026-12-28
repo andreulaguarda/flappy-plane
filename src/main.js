@@ -8,6 +8,7 @@ import { UI } from './ui.js';
 import { sound } from './audio.js';
 import { Game } from './game.js';
 import { applyStaticTranslations } from './strings.js';
+import { initNative } from './native.js';
 
 applyStaticTranslations();
 
@@ -40,3 +41,6 @@ if (import.meta.env.DEV) {
 }
 
 game.start();
+
+// Botón atrás y pausa en segundo plano (solo dentro de la app Android).
+initNative(game);
