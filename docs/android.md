@@ -29,6 +29,21 @@ paquete `com.wantaes.flappyplane`, juego gratuito con banner de AdMob
 
 ## Compilar
 
+### Con GitHub Actions (vía principal)
+
+El workflow `.github/workflows/android.yml` compila en los servidores de
+GitHub: se dispara a mano (pestaña Actions → «Android (AAB y APK)» →
+Run workflow) y también al subir a `main` cambios en `android/`, `src/`,
+`styles/` y demás rutas del juego. Ejecuta tests, `npm run android:sync`,
+`./gradlew bundleRelease assembleDebug` y sube dos artefactos
+(descargables desde la página del run, retención 30 días):
+
+- `flappy-plane-aab`: el AAB de release.
+- `flappy-plane-apk-debug`: APK de depuración para instalar y probar en
+  el móvil.
+
+### En local
+
 Requisitos: Node 22+, JDK 21 y Android SDK (platform 36, build-tools 36),
 o Android Studio.
 
@@ -40,10 +55,25 @@ cd android
 ./gradlew assembleDebug   # APK de depuración para probar en el móvil
 ```
 
+### Firma
+
 Sin firma configurada, el AAB sale sin firmar: no sirve para subir a Play.
 La clave de subida se generará cuando se decida dónde guardarla; nunca en
 el repositorio (`.gitignore` ya excluye `*.keystore`, `*.jks` y
 `key.properties`).
+
+El workflow ya está preparado para firmar cuando existan estos secrets
+en GitHub (Settings → Secrets and variables → Actions):
+
+- `ANDROID_KEYSTORE_BASE64`: el keystore de subida codificado en base64.
+- `ANDROID_KEYSTORE_PASSWORD`: contraseña del keystore.
+- `ANDROID_KEY_ALIAS`: alias de la clave.
+- `ANDROID_KEY_PASSWORD`: contraseña de la clave.
+
+Si faltan, compila sin firmar y lo avisa en el resumen del job. En local,
+la misma firma se activa exportando `ANDROID_KEYSTORE_PATH` (ruta al
+keystore) y las tres variables de contraseña/alias anteriores antes de
+`./gradlew bundleRelease`.
 
 ## Pendiente
 
