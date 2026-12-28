@@ -1,40 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Avioncito del juego (Aero Classic) como icono adaptativo vectorial. -->
+<!-- Aero Classic grande y legible en pequeño: primer plano del icono
+     adaptativo y del splash de Android 12+. Fuente: resources/icon.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="0.88" android:scaleY="0.88" android:pivotX="54" android:pivotY="54">
-    <!-- Nubes -->
-    <path android:fillColor="#FFFFFF" android:pathData="M14,84a7,7 0 1,1 6,-12a9,9 0 0,1 16,3a6,6 0 0,1 -2,12z"/>
-    <path android:fillColor="#E0F2FE" android:pathData="M74,90a6,6 0 1,1 5,-10a8,8 0 0,1 14,2a5,5 0 0,1 -2,10z"/>
-    <!-- Cola -->
-    <path android:fillColor="#FF3B30" android:strokeColor="#7C2D12" android:strokeWidth="2" android:strokeLineJoin="round"
-        android:pathData="M32,58 L25,39 L38,41 L42,56 Z"/>
-    <path android:fillColor="#FFFFFF" android:strokeColor="#7C2D12" android:strokeWidth="2" android:strokeLineJoin="round"
-        android:pathData="M23,65 L39,60 L41,67 L26,71 Z"/>
-    <!-- Fuselaje rojo con franja blanca -->
-    <path android:fillColor="#FF3B30" android:strokeColor="#7C2D12" android:strokeWidth="2.2" android:strokeLineJoin="round"
-        android:pathData="M26,67 C25,57 39,50 56,50 L75,54 C84,56 84,65 75,67 L41,71 C32,71 27,71 26,67 Z"/>
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M30,63 C44,59 62,58 80,61 C80,63 78,65 74,65 L42,68 C35,68 31,66 30,63 Z"/>
-    <!-- Cabina -->
-    <path android:fillColor="#7DD3FC" android:strokeColor="#7C2D12" android:strokeWidth="2" android:strokeLineJoin="round"
-        android:pathData="M49,52 C51,43 62,43 65,52 Z"/>
-    <!-- Ala superior blanca y montantes -->
-    <path android:fillColor="#FACC15" android:pathData="M47,50 L50,41 L53,41 L52,50 Z"/>
-    <path android:fillColor="#FACC15" android:pathData="M63,51 L67,42 L70,43 L67,52 Z"/>
-    <path android:fillColor="#FFFFFF" android:strokeColor="#7C2D12" android:strokeWidth="2.2" android:strokeLineJoin="round"
-        android:pathData="M36,40 L74,33 L76,40 L40,47 Z"/>
-    <!-- Ala inferior roja -->
-    <path android:fillColor="#DC2626" android:strokeColor="#7C2D12" android:strokeWidth="2" android:strokeLineJoin="round"
-        android:pathData="M43,69 L71,64 L73,71 L48,75 Z"/>
-    <!-- Morro amarillo y hélice -->
-    <path android:fillColor="#FACC15" android:strokeColor="#7C2D12" android:strokeWidth="2"
-        android:pathData="M79,52a7,9 0 1,0 0,18a7,9 0 1,0 0,-18z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#44403C" android:strokeWidth="3.4" android:strokeLineCap="round"
-        android:pathData="M88,43 L88,79"/>
-    <path android:fillColor="#44403C" android:pathData="M85,58a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0z"/>
+    <group android:rotation="-6" android:pivotX="54" android:pivotY="54">
+        <!-- Cola -->
+        <path android:fillColor="#FF3B30" android:strokeColor="#7C2D12" android:strokeWidth="2.6" android:strokeLineJoin="round"
+            android:pathData="M30,56 L20,34 L36,38 L40,54 Z"/>
+        <path android:fillColor="#FFFFFF" android:strokeColor="#7C2D12" android:strokeWidth="2.6" android:strokeLineJoin="round"
+            android:pathData="M18,66 L38,60 L40,68 L22,73 Z"/>
+        <!-- Fuselaje rojo con franja blanca -->
+        <path android:fillColor="#FF3B30" android:strokeColor="#7C2D12" android:strokeWidth="2.8" android:strokeLineJoin="round"
+            android:pathData="M22,68 C20,56 36,48 58,48 L80,52 C90,54 90,64 80,67 L40,72 C30,72 23,72 22,68 Z"/>
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M26,64 C42,60 64,59 84,62 C84,64 82,66 78,66 L40,69 C32,69 27,68 26,64 Z"/>
+        <!-- Cabina -->
+        <path android:fillColor="#BAE6FD" android:strokeColor="#7C2D12" android:strokeWidth="2.6" android:strokeLineJoin="round"
+            android:pathData="M50,50 C53,40 66,40 69,50 Z"/>
+        <!-- Ala superior blanca, grande -->
+        <path android:fillColor="#FFFFFF" android:strokeColor="#7C2D12" android:strokeWidth="2.8" android:strokeLineJoin="round"
+            android:pathData="M34,38 L80,30 L83,39 L40,47 Z"/>
+        <!-- Ala inferior roja -->
+        <path android:fillColor="#DC2626" android:strokeColor="#7C2D12" android:strokeWidth="2.6" android:strokeLineJoin="round"
+            android:pathData="M42,70 L76,65 L79,73 L48,78 Z"/>
+        <!-- Morro amarillo y hélice -->
+        <path android:fillColor="#FACC15" android:strokeColor="#7C2D12" android:strokeWidth="2.6"
+            android:pathData="M77,58a7,10 0 1,0 14,0a7,10 0 1,0 -14,0z"/>
+        <path android:fillColor="#00000000" android:strokeColor="#44403C" android:strokeWidth="4" android:strokeLineCap="round"
+            android:pathData="M94,43 L94,75"/>
+        <path android:fillColor="#92400E" android:strokeColor="#7C2D12" android:strokeWidth="1.6"
+            android:pathData="M88.4,58a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z"/>
     </group>
 </vector>

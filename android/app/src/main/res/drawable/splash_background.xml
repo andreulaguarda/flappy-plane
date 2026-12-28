@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo del splash: degradado del cielo del menú (nivel 1, #60A5FA),
+     para que la transición al juego no tenga salto de color. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#7DD3FC"
+        android:centerColor="#60A5FA"
+        android:centerY="0.55"
+        android:endColor="#3B82F6"
+        android:type="linear"/>
+</shape>

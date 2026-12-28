@@ -3,6 +3,6 @@
   "appName": "Flappy Plane",
   "webDir": "dist-android",
   "android": {
-    "backgroundColor": "#38bdf8"
+    "backgroundColor": "#60a5fa"
   }
 }

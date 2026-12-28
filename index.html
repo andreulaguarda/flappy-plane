@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#38bdf8" />
+  <meta name="theme-color" content="#60a5fa" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Flappy Plane - 3D Arcade</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2338bdf8'/%3E%3Cpath d='M10 36 56 16 44 50 33 40 25 51 23 36Z' fill='%23facc15'/%3E%3C/svg%3E" />
+  <style>html,body{margin:0;height:100%;background:linear-gradient(180deg,#7dd3fc,#60a5fa 55%,#3b82f6)}</style>
   <link rel="stylesheet" href="/styles/main.css" />
 </head>
 <body>
@@ -38,8 +39,8 @@
   </div>
 
   <!-- Main menu -->
-  <div class="overlay-screen" id="menu-screen">
-    <div class="modal-card menu-card">
+  <div class="overlay-screen home-mode" id="menu-screen">
+    <div class="modal-card menu-card menu-home-active">
       <button class="menu-sound-btn" id="btn-sound" data-i18n-title="soundToggle" title="Toggle sound" aria-label="Toggle sound">
           <svg id="icon-sound-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>

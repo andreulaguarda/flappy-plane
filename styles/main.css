@@ -24,7 +24,8 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #38bdf8;
+  /* Cielo del menú: mismo degradado que el splash de Android */
+  background: linear-gradient(180deg, #7dd3fc, #60a5fa 55%, #3b82f6);
   font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   touch-action: none;
   overscroll-behavior: none;
@@ -1101,7 +1102,7 @@ html, body {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   max-width: none;
   max-height: none;
   padding: calc(20px + env(safe-area-inset-top)) 16px calc(var(--ad-banner-height) + 18px + env(safe-area-inset-bottom));
@@ -1542,12 +1543,10 @@ html, body {
   from {
     opacity: 0;
     translate: 0 18px;
-    scale: 0.94;
   }
   to {
     opacity: 1;
     translate: 0 0;
-    scale: 1;
   }
 }
 

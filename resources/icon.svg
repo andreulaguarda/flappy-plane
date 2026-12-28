@@ -1,21 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
-<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DD3FC"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>
-<rect width="108" height="108" fill="url(#sky)"/>
-<circle cx="88" cy="18" r="9" fill="#FDE047"/>
-<g transform="translate(54 54) scale(0.88) translate(-54 -54)">
-<path d="M14,84a7,7 0 1,1 6,-12a9,9 0 0,1 16,3a6,6 0 0,1 -2,12z" fill="#FFFFFF"/>
-<path d="M74,90a6,6 0 1,1 5,-10a8,8 0 0,1 14,2a5,5 0 0,1 -2,10z" fill="#E0F2FE"/>
-<path d="M32,58 L25,39 L38,41 L42,56 Z" fill="#FF3B30" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M23,65 L39,60 L41,67 L26,71 Z" fill="#FFFFFF" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M26,67 C25,57 39,50 56,50 L75,54 C84,56 84,65 75,67 L41,71 C32,71 27,71 26,67 Z" fill="#FF3B30" stroke="#7C2D12" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M30,63 C44,59 62,58 80,61 C80,63 78,65 74,65 L42,68 C35,68 31,66 30,63 Z" fill="#FFFFFF"/>
-<path d="M49,52 C51,43 62,43 65,52 Z" fill="#7DD3FC" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M47,50 L50,41 L53,41 L52,50 Z" fill="#FACC15"/>
-<path d="M63,51 L67,42 L70,43 L67,52 Z" fill="#FACC15"/>
-<path d="M36,40 L74,33 L76,40 L40,47 Z" fill="#FFFFFF" stroke="#7C2D12" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M43,69 L71,64 L73,71 L48,75 Z" fill="#DC2626" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M79,52a7,9 0 1,0 0,18a7,9 0 1,0 0,-18z" fill="#FACC15" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M88,43 L88,79" fill="#00000000" stroke="#44403C" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M85,58a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0z" fill="#44403C"/>
-</g>
+  <!-- Icono de Flappy Plane: Aero Classic grande y legible en pequeño,
+       sobre el cielo del menú. Sin texto. El avión vive dentro de la
+       zona segura del icono adaptativo (centro 66x66). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="0.55" stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#93C5FD"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#sky)"/>
+  <circle cx="90" cy="16" r="11" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5"/>
+  <path d="M6,92a8,8 0 1,1 7,-14a10,10 0 0,1 18,3a7,7 0 0,1 -2,14z" fill="#FFFFFF" opacity="0.95"/>
+  <path d="M72,98a7,7 0 1,1 6,-12a9,9 0 0,1 16,3a6,6 0 0,1 -2,12z" fill="#E0F2FE" opacity="0.95"/>
+  <g transform="rotate(-6 54 54)" stroke="#7C2D12" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M30,56 L20,34 L36,38 L40,54 Z" fill="#FF3B30" stroke-width="2.6"/>
+    <path d="M18,66 L38,60 L40,68 L22,73 Z" fill="#FFFFFF" stroke-width="2.6"/>
+    <path d="M22,68 C20,56 36,48 58,48 L80,52 C90,54 90,64 80,67 L40,72 C30,72 23,72 22,68 Z" fill="#FF3B30" stroke-width="2.8"/>
+    <path d="M26,64 C42,60 64,59 84,62 C84,64 82,66 78,66 L40,69 C32,69 27,68 26,64 Z" fill="#FFFFFF" stroke="none"/>
+    <path d="M50,50 C53,40 66,40 69,50 Z" fill="#BAE6FD" stroke-width="2.6"/>
+    <path d="M34,38 L80,30 L83,39 L40,47 Z" fill="#FFFFFF" stroke-width="2.8"/>
+    <path d="M42,70 L76,65 L79,73 L48,78 Z" fill="#DC2626" stroke-width="2.6"/>
+    <ellipse cx="84" cy="58" rx="7" ry="10" fill="#FACC15" stroke-width="2.6"/>
+    <path d="M94,43 L94,75" fill="none" stroke="#44403C" stroke-width="4"/>
+    <circle cx="92" cy="58" r="3.6" fill="#92400E" stroke-width="1.6"/>
+  </g>
 </svg>

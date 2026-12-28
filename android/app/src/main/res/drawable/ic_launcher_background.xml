@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo del icono adaptativo: cielo del menú en degradado, sol y nubes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54" android:startY="0"
+                android:endX="54" android:endY="108"
+                android:startColor="#38BDF8"
+                android:centerColor="#60A5FA"
+                android:centerY="0.55"
+                android:endColor="#93C5FD"
+                android:type="linear"/>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FDE047" android:strokeColor="#F59E0B" android:strokeWidth="2.5"
+        android:pathData="M79,16a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z"/>
+    <path android:fillColor="#F2FFFFFF"
+        android:pathData="M6,92a8,8 0 1,1 7,-14a10,10 0 0,1 18,3a7,7 0 0,1 -2,14z"/>
+    <path android:fillColor="#F2E0F2FE"
+        android:pathData="M72,98a7,7 0 1,1 6,-12a9,9 0 0,1 16,3a6,6 0 0,1 -2,12z"/>
+</vector>
