@@ -11,3 +11,6 @@ dist-android/
 *.keystore
 *.jks
 key.properties
+# PNG del icono generados desde resources/*.png.b64 (scripts/generate-android-icons.mjs)
+android/app/src/main/res/drawable-nodpi/ic_launcher_fg.png
+android/app/src/main/res/drawable-nodpi/ic_launcher_bg.png

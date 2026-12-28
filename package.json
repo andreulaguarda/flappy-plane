@@ -11,10 +11,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:android": "vite build --mode android",
-    "cap:sync": "npm run build:android && cap sync android",
+    "cap:sync": "npm run build:android && npm run android:icons && cap sync android",
     "cap:open": "cap open android",
     "android:wrapper": "node scripts/fetch-gradle-wrapper.mjs",
-    "android:sync": "npm run android:wrapper && npm run cap:sync"
+    "android:sync": "npm run android:wrapper && npm run cap:sync",
+    "android:icons": "node scripts/generate-android-icons.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.2",

@@ -18,8 +18,13 @@ paquete `com.wantaes.flappyplane`, juego gratuito con banner de AdMob
   de la versión de Gradle fijada en `gradle-wrapper.properties`) y hace
   `cap sync android`.
 - Orientación vertical fija, edge-to-edge con barras transparentes (el CSS
-  respeta las safe areas), icono adaptativo vectorial del avioncito
-  (`resources/icon.svg` es la fuente) y splash con el mismo arte.
+  respeta las safe areas) e icono adaptativo con el arte 3D del biplano
+  elegido por Andreu. Los PNG del icono se versionan en base64
+  (`resources/icon-foreground.png.b64` y `resources/icon-background.png.b64`,
+  porque el canal de publicación solo admite texto) y
+  `scripts/generate-android-icons.mjs` los materializa en
+  `drawable-nodpi/` durante `cap:sync`/`android:sync`, también en CI.
+  El splash usa el mismo arte sobre el azul cielo del icono.
 - Botón atrás: en partida abre la pausa, en pausa reanuda, en mapa/hangar
   vuelve a la pantalla principal, con modal abierto lo cierra y en la
   pantalla principal sale de la app (`src/native.js`). Al pasar a segundo
