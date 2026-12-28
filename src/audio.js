@@ -5,9 +5,12 @@ import {
 } from './config.js';
 import {
   themeForLevel,
-  melodyFreqAt,
-  bassFreqAt,
-  arpFreqAt,
+  melodyNoteAt,
+  bassNoteAt,
+  arpNoteAt,
+  chordFreqsAt,
+  percussionAt,
+  degreeFreq,
   stepDuration,
   STEPS_PER_LOOP
 } from './music.js';
@@ -51,6 +54,10 @@ export class SoundSystem {
     this.musicStep = 0;
     this.musicNextTime = 0;
     this.musicDucked = false;
+    this.musicRegion = null; // región que está sonando (para reiniciar frase)
+    this.reverbSend = null;
+    this.delaySend = null;
+    this.delayNode = null;
 
     this.engineWanted = false;
     this.engineNodes = null;
@@ -119,15 +126,25 @@ export class SoundSystem {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        // Compresor suave en la salida: música + motor + efectos sin
+        // picos que clipen en el altavoz del móvil.
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.value = -18;
+        compressor.knee.value = 24;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.18;
+        compressor.connect(this.ctx.destination);
         this.master = this.ctx.createGain();
-        this.master.gain.value = 1;
-        this.master.connect(this.ctx.destination);
+        this.master.gain.value = 0.95;
+        this.master.connect(compressor);
         this.musicGain = this.ctx.createGain();
-        this.musicGain.gain.value = this.musicDucked ? 0.35 : 1;
+        this.musicGain.gain.value = this.musicDucked ? 0.3 : 0.9;
         this.musicGain.connect(this.master);
         this.sfxGain = this.ctx.createGain();
         this.sfxGain.gain.value = 1;
         this.sfxGain.connect(this.master);
+        this.buildMusicSpace();
       }
     }
     if (this.ctx && this.ctx.state === 'suspended' && !document.hidden) {
@@ -192,20 +209,77 @@ export class SoundSystem {
     this.musicDucked = Boolean(ducked);
     if (this.musicGain && this.ctx) {
       this.musicGain.gain.setTargetAtTime(
-        this.musicDucked ? 0.35 : 1,
+        this.musicDucked ? 0.3 : 0.9,
         this.ctx.currentTime,
         0.15
       );
     }
   }
 
+  // Espacio para la música: reverb corta generada (ruido con caída
+  // exponencial) y delay con realimentación sincronizado al tempo.
+  // Sin esto todo sonaba seco y de juguete, pegado al altavoz.
+  buildMusicSpace() {
+    const ctx = this.ctx;
+    const convolver = ctx.createConvolver();
+    const seconds = 1.6;
+    const impulse = ctx.createBuffer(2, ctx.sampleRate * seconds, ctx.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = impulse.getChannelData(channel);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2.6);
+      }
+    }
+    convolver.buffer = impulse;
+    const reverbGain = ctx.createGain();
+    reverbGain.gain.value = 0.5;
+    convolver.connect(reverbGain);
+    reverbGain.connect(this.musicGain);
+    this.reverbSend = ctx.createGain();
+    this.reverbSend.gain.value = 1;
+    this.reverbSend.connect(convolver);
+
+    this.delayNode = ctx.createDelay(1);
+    this.delayNode.delayTime.value = 0.32;
+    const feedback = ctx.createGain();
+    feedback.gain.value = 0.32;
+    const delayFilter = ctx.createBiquadFilter();
+    delayFilter.type = 'lowpass';
+    delayFilter.frequency.value = 2200;
+    const delayGain = ctx.createGain();
+    delayGain.gain.value = 0.35;
+    this.delayNode.connect(delayFilter);
+    delayFilter.connect(feedback);
+    feedback.connect(this.delayNode);
+    delayFilter.connect(delayGain);
+    delayGain.connect(this.musicGain);
+    this.delaySend = ctx.createGain();
+    this.delaySend.gain.value = 1;
+    this.delaySend.connect(this.delayNode);
+  }
+
   startScheduler() {
     if (!this.ctx || this.musicTimer) return;
     this.musicStep = 0;
+    this.musicRegion = null;
     this.musicNextTime = this.ctx.currentTime + 0.08;
     const tick = () => {
       if (!this.ctx || this.musicLevelId === null) return;
       const theme = themeForLevel(this.musicLevelId);
+      // Al cambiar de zona, la frase nueva empieza desde el principio.
+      if (theme.region !== this.musicRegion) {
+        this.musicRegion = theme.region;
+        this.musicStep = 0;
+        this.musicNextTime = Math.max(this.musicNextTime, this.ctx.currentTime + 0.05);
+        if (this.delayNode) {
+          // Delay de corchea con puntillo, al tempo del tema.
+          this.delayNode.delayTime.setTargetAtTime(
+            stepDuration(theme) * 1.5,
+            this.ctx.currentTime,
+            0.1
+          );
+        }
+      }
       const stepDur = stepDuration(theme);
       while (this.musicNextTime < this.ctx.currentTime + 0.28) {
         this.scheduleStep(theme, this.musicStep, this.musicNextTime, stepDur);
@@ -225,51 +299,216 @@ export class SoundSystem {
   }
 
   scheduleStep(theme, step, time, stepDur) {
-    const melody = melodyFreqAt(theme, step);
+    const melody = melodyNoteAt(theme, step);
     if (melody) {
-      this.tone({
-        freq: melody,
-        type: theme.wave,
+      this.musicTone({
+        freq: melody.freq,
+        instrument: theme.instrument,
         time,
-        duration: stepDur * 1.7,
-        volume: theme.wave === 'sawtooth' || theme.wave === 'square' ? 0.045 : 0.09,
-        destination: this.musicGain,
-        lowpass: 2600
+        duration: stepDur * melody.durationSteps,
+        volume: 0.085 * melody.velocity
       });
     }
-    const bass = bassFreqAt(theme, step);
+    const bass = bassNoteAt(theme, step);
     if (bass) {
-      this.tone({
-        freq: bass,
-        type: theme.bassWave,
+      this.bassTone({
+        freq: bass.freq,
         time,
-        duration: stepDur * 3.4,
-        volume: 0.11,
-        destination: this.musicGain,
-        lowpass: 700
+        duration: stepDur * bass.durationSteps,
+        volume: 0.105 * bass.velocity
       });
     }
-    const arp = arpFreqAt(theme, step);
+    // Colchón de acordes: tríada suave sostenida todo el compás.
+    const chord = chordFreqsAt(theme, step);
+    if (chord) {
+      chord.forEach((freq) => {
+        this.padTone({ freq, time, duration: stepDur * 8.4, volume: 0.02 });
+      });
+    }
+    const arp = arpNoteAt(theme, step);
     if (arp) {
-      this.tone({
-        freq: arp,
-        type: 'sine',
+      this.musicTone({
+        freq: arp.freq,
+        instrument: 'pluck',
         time,
-        duration: stepDur * 1.2,
-        volume: 0.028,
+        duration: stepDur * arp.durationSteps,
+        volume: 0.032 * arp.velocity
+      });
+    }
+    for (const hit of percussionAt(theme, step)) {
+      this.percussion(hit.type, time, hit.velocity);
+    }
+    // Bordón (drone) en India: tónica y quinta sostenidas por frase.
+    if (theme.drone && step % 16 === 0) {
+      [0, 4].forEach((degree) => {
+        this.padTone({
+          freq: degreeFreq(theme, degree, 0),
+          time,
+          duration: stepDur * 16.4,
+          volume: 0.016
+        });
+      });
+    }
+  }
+
+  // Voz melódica según el instrumento del tema: parciales, envolvente
+  // y vibrato propios en vez de un oscilador crudo. Todo con un poco
+  // de reverb y delay para que no suene seco.
+  musicTone({ freq, instrument, time, duration, volume }) {
+    if (!this.ctx) return;
+    const voices = {
+      // [tipo, ratio de frecuencia, nivel, desafinado en cents]
+      flute:    { partials: [['sine', 1, 1, 0], ['triangle', 2, 0.28, 0]], attack: 0.045, vibrato: 0.005, lowpass: 3200, wet: 0.5 },
+      whistle:  { partials: [['sine', 1, 1, 0], ['sine', 2, 0.18, 0]], attack: 0.03, vibrato: 0.007, lowpass: 4200, wet: 0.45 },
+      accordion:{ gain: 0.85, partials: [['sawtooth', 1, 0.55, -7], ['sawtooth', 1, 0.55, 7], ['triangle', 2, 0.2, 0]], attack: 0.035, vibrato: 0.002, lowpass: 1900, wet: 0.3 },
+      mandolin: { partials: [['triangle', 1, 0.9, -4], ['triangle', 1, 0.9, 4], ['sine', 3, 0.16, 0]], attack: 0.004, pluck: true, lowpass: 3800, wet: 0.35 },
+      bouzouki: { partials: [['triangle', 1, 1, 0], ['sawtooth', 2, 0.14, 3]], attack: 0.004, pluck: true, lowpass: 3400, wet: 0.35 },
+      oud:      { partials: [['triangle', 1, 1, 0], ['sine', 2, 0.32, 0], ['sine', 3, 0.1, 0]], attack: 0.006, pluck: true, lowpass: 2400, wet: 0.5 },
+      sitar:    { partials: [['sawtooth', 1, 0.5, 0], ['sine', 2, 0.4, 0], ['sine', 3.01, 0.16, 0]], attack: 0.005, pluck: true, lowpass: 3000, wet: 0.6 },
+      gamelan:  { partials: [['sine', 1, 1, 0], ['sine', 2.76, 0.32, 0], ['sine', 5.4, 0.08, 0]], attack: 0.003, pluck: true, lowpass: 5200, wet: 0.55 },
+      koto:     { partials: [['triangle', 1, 1, 0], ['sine', 2, 0.3, 0]], attack: 0.004, pluck: true, lowpass: 3000, wet: 0.6 },
+      ukulele:  { partials: [['triangle', 1, 1, 0], ['sine', 2, 0.24, 0]], attack: 0.004, pluck: true, lowpass: 3200, wet: 0.3 },
+      banjo:    { partials: [['triangle', 1, 0.9, 0], ['sawtooth', 2, 0.12, 0]], attack: 0.003, pluck: true, lowpass: 4200, wet: 0.25 },
+      clarinet: { gain: 0.62, partials: [['square', 1, 0.5, 0], ['sine', 1, 0.7, 0], ['sine', 3, 0.12, 0]], attack: 0.04, vibrato: 0.004, lowpass: 1500, wet: 0.4 },
+      fiddle:   { gain: 0.85, partials: [['sawtooth', 1, 0.6, 0], ['triangle', 1, 0.5, 5]], attack: 0.05, vibrato: 0.006, lowpass: 2600, wet: 0.45 },
+      pad:      { partials: [['triangle', 1, 0.8, -5], ['triangle', 1, 0.8, 5]], attack: 0.14, vibrato: 0.003, lowpass: 1800, wet: 0.7 },
+      pluck:    { partials: [['sine', 1, 1, 0], ['triangle', 2, 0.2, 0]], attack: 0.004, pluck: true, lowpass: 3600, wet: 0.4 }
+    };
+    const voice = voices[instrument] || voices.flute;
+    volume *= voice.gain ?? 1;
+    const gain = this.ctx.createGain();
+    const attack = Math.min(voice.attack, duration * 0.4);
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(volume, time + attack);
+    if (voice.pluck) {
+      // Cuerda pulsada: caída exponencial desde el ataque.
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume * 0.12), time + duration * 0.7);
+    } else {
+      gain.gain.setValueAtTime(volume, time + Math.max(attack, duration - 0.09));
+    }
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration + 0.06);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = voice.lowpass;
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    if (this.reverbSend) {
+      const wet = this.ctx.createGain();
+      wet.gain.value = voice.wet;
+      gain.connect(wet);
+      wet.connect(this.reverbSend);
+      const echo = this.ctx.createGain();
+      echo.gain.value = voice.wet * 0.55;
+      gain.connect(echo);
+      echo.connect(this.delaySend);
+    }
+
+    let vibratoGain = null;
+    if (voice.vibrato && duration > 0.28) {
+      const lfo = this.ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 5.2;
+      vibratoGain = this.ctx.createGain();
+      vibratoGain.gain.setValueAtTime(0, time);
+      vibratoGain.gain.linearRampToValueAtTime(freq * voice.vibrato, time + Math.min(0.45, duration * 0.7));
+      lfo.connect(vibratoGain);
+      lfo.start(time);
+      lfo.stop(time + duration + 0.1);
+    }
+
+    for (const [type, ratio, level, detune] of voice.partials) {
+      const osc = this.ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq * ratio;
+      osc.detune.value = detune;
+      const partialGain = this.ctx.createGain();
+      partialGain.gain.value = level;
+      osc.connect(partialGain);
+      partialGain.connect(filter);
+      if (vibratoGain) vibratoGain.connect(osc.frequency);
+      osc.start(time);
+      osc.stop(time + duration + 0.12);
+    }
+  }
+
+  // Bajo redondo: fundamental senoidal con un poco de armónico.
+  bassTone({ freq, time, duration, volume }) {
+    if (!this.ctx) return;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(volume, time + 0.018);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume * 0.35), time + duration * 0.75);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration + 0.05);
+    gain.connect(this.musicGain);
+    [['sine', 1, 1], ['triangle', 2, 0.22]].forEach(([type, ratio, level]) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq * ratio;
+      const partialGain = this.ctx.createGain();
+      partialGain.gain.value = level;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 650;
+      osc.connect(partialGain);
+      partialGain.connect(filter);
+      filter.connect(gain);
+      osc.start(time);
+      osc.stop(time + duration + 0.1);
+    });
+  }
+
+  // Nota de colchón: dos triángulos desafinados, ataque lento.
+  padTone({ freq, time, duration, volume }) {
+    if (!this.ctx) return;
+    const gain = this.ctx.createGain();
+    const attack = Math.min(0.5, duration * 0.3);
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(volume, time + attack);
+    gain.gain.setValueAtTime(volume, time + Math.max(attack, duration - 0.45));
+    gain.gain.linearRampToValueAtTime(0, time + duration + 0.1);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1400;
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    if (this.reverbSend) {
+      const wet = this.ctx.createGain();
+      wet.gain.value = 0.8;
+      gain.connect(wet);
+      wet.connect(this.reverbSend);
+    }
+    [-6, 6].forEach((detune) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      osc.detune.value = detune;
+      osc.connect(filter);
+      osc.start(time);
+      osc.stop(time + duration + 0.15);
+    });
+  }
+
+  // Percusión suave sintetizada, muy por debajo de la melodía.
+  percussion(type, time, velocity) {
+    if (!this.ctx) return;
+    if (type === 'kick') {
+      this.tone({
+        freq: 118, slideTo: 52, type: 'sine',
+        time, duration: 0.16, volume: 0.09 * velocity,
         destination: this.musicGain
       });
-    }
-    // Bordón (drone) en India: tónica sostenida al empezar el bucle.
-    if (theme.drone && step === 0) {
-      this.tone({
-        freq: bassFreqAt(theme, 0) * 2,
-        type: 'triangle',
-        time,
-        duration: stepDur * STEPS_PER_LOOP,
-        volume: 0.03,
-        destination: this.musicGain,
-        lowpass: 900
+    } else if (type === 'clap') {
+      this.noise({
+        time, duration: 0.09, volume: 0.04 * velocity,
+        filterType: 'bandpass', from: 1700, to: 1400,
+        destination: this.musicGain
+      });
+    } else {
+      this.noise({
+        time, duration: 0.045, volume: 0.028 * velocity,
+        filterType: 'highpass', from: 7200, to: 9000,
+        destination: this.musicGain
       });
     }
   }
@@ -372,7 +611,7 @@ export class SoundSystem {
     osc.stop(time + duration + 0.05);
   }
 
-  noise({ time, duration, volume, filterType = 'lowpass', from, to }) {
+  noise({ time, duration, volume, filterType = 'lowpass', from, to, destination }) {
     if (!this.ctx) return;
     const bufferSize = Math.ceil(this.ctx.sampleRate * duration);
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
@@ -391,7 +630,7 @@ export class SoundSystem {
     gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(this.sfxGain || this.master);
+    gain.connect(destination || this.sfxGain || this.master);
     source.start(time);
   }
 

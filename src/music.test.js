@@ -4,8 +4,14 @@ import {
   midiToFreq,
   degreeFreq,
   melodyFreqAt,
+  melodyNoteAt,
   bassFreqAt,
+  bassNoteAt,
   arpFreqAt,
+  chordRootAt,
+  chordFreqsAt,
+  percussionAt,
+  barIntensity,
   stepDuration,
   STEPS_PER_LOOP
 } from './music.js';
@@ -61,7 +67,11 @@ describe('frecuencias', () => {
 });
 
 describe('patrones del bucle', () => {
-  it('la melodía tiene notas y silencios en 16 pasos', () => {
+  it('el bucle es de 8 compases (64 corcheas), no de 2', () => {
+    expect(STEPS_PER_LOOP).toBe(64);
+  });
+
+  it('la melodía tiene notas y silencios en todo el bucle', () => {
     for (let id = 1; id <= 20; id++) {
       const theme = themeForLevel(id);
       const notes = [];
@@ -77,6 +87,42 @@ describe('patrones del bucle', () => {
     }
   });
 
+  it('la melodía varía entre frases: no se repite cada 2 compases', () => {
+    const theme = themeForLevel(1);
+    const phrase = (from) =>
+      Array.from({ length: 16 }, (_, i) => melodyFreqAt(theme, from + i));
+    const [a, b, c, d] = [phrase(0), phrase(16), phrase(32), phrase(48)];
+    expect(b).not.toEqual(a);
+    expect(c).not.toEqual(a);
+    expect(d).not.toEqual(a);
+    // El respiro (frase 3) es más ralo que el motivo
+    const count = (p) => p.filter(Boolean).length;
+    expect(count(c)).toBeLessThan(count(a));
+  });
+
+  it('cada tema tiene progresión de 8 acordes y el bajo la sigue', () => {
+    for (let id = 1; id <= 20; id++) {
+      const theme = themeForLevel(id);
+      expect(theme.progression).toHaveLength(8);
+      // La progresión se mueve: no es un bordón de un solo acorde
+      expect(new Set(theme.progression).size).toBeGreaterThan(1);
+    }
+    const theme = themeForLevel(1); // I vi IV V...
+    expect(chordRootAt(theme, 0)).toBe(0);
+    expect(chordRootAt(theme, 8)).toBe(5);
+    expect(chordRootAt(theme, 16)).toBe(3);
+    // El bajo del compás 2 arranca en la raíz de vi, no en la tónica
+    expect(bassNoteAt(theme, 8).freq).toBeCloseTo(degreeFreq(theme, 5, -1));
+  });
+
+  it('el colchón suena al empezar cada compás con la tríada del acorde', () => {
+    const theme = themeForLevel(1);
+    expect(chordFreqsAt(theme, 0)).toHaveLength(3);
+    expect(chordFreqsAt(theme, 0)[0]).toBeCloseTo(degreeFreq(theme, 0, 0));
+    expect(chordFreqsAt(theme, 8)[0]).toBeCloseTo(degreeFreq(theme, 5, 0));
+    expect(chordFreqsAt(theme, 1)).toBeNull();
+  });
+
   it('el bajo suena solo en tiempos fuertes', () => {
     const theme = themeForLevel(1);
     expect(bassFreqAt(theme, 0)).not.toBeNull();
@@ -85,10 +131,34 @@ describe('patrones del bucle', () => {
     expect(bassFreqAt(theme, 3)).toBeNull();
   });
 
-  it('el arpegio va en corcheas impares', () => {
+  it('el arpegio va en corcheas impares y calla en el respiro', () => {
     const theme = themeForLevel(1);
     expect(arpFreqAt(theme, 0)).toBeNull();
     expect(arpFreqAt(theme, 1)).not.toBeNull();
+    // Compás 5 (pasos 32-39): sin arpegio
+    expect(arpFreqAt(theme, 33)).toBeNull();
+  });
+
+  it('la percusión marca el pulso y baja en el respiro', () => {
+    const theme = themeForLevel(1);
+    const typesAt = (step) => percussionAt(theme, step).map((h) => h.type);
+    expect(typesAt(0)).toContain('kick');
+    expect(typesAt(2)).toContain('clap');
+    expect(typesAt(1)).toContain('hat');
+    // En el respiro no hay bombo ni palmada
+    expect(typesAt(32)).not.toContain('kick');
+    expect(typesAt(34)).not.toContain('clap');
+    // El Ártico casi no lleva ritmo
+    const arctic = themeForLevel(18);
+    const hits = Array.from({ length: STEPS_PER_LOOP }, (_, s) => percussionAt(arctic, s)).flat();
+    expect(hits.every((h) => h.type === 'hat')).toBe(true);
+  });
+
+  it('la dinámica respira: el respiro suena más flojo que el clímax', () => {
+    expect(barIntensity(32)).toBeLessThan(barIntensity(16));
+    const theme = themeForLevel(1);
+    const velocities = Array.from({ length: STEPS_PER_LOOP }, (_, s) => melodyNoteAt(theme, s)?.velocity ?? 0);
+    expect(Math.max(...velocities)).toBeLessThanOrEqual(1);
   });
 
   it('stepDuration: corchea según tempo', () => {
